@@ -1,0 +1,62 @@
+[package]
+name = "spacelens"
+version = "0.5.0"
+edition = "2021"
+build = "build.rs"
+description = "Disk Geek X - NTFS MFT fast disk usage analyzer (Rust + egui native)"
+license = "MIT"
+
+# 同时产出 lib 与 bin：lib 供 tests/ 集成测试与验收脚本驱动（bin-only crate 无法被 link）。
+[lib]
+name = "spacelens"
+path = "src/lib.rs"
+
+# 产物名是**用户的可见标识**：DiskGeekX.exe（crate/lib 名仍是 spacelens，内部标识不变）。
+[[bin]]
+name = "DiskGeekX"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
+egui = "0.29"
+crossbeam-channel = "0.5"
+rayon = "1.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+    # 原生标题栏跟随主题：DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE)
+    "Win32_Graphics_Dwm",
+    # i18n：GetUserDefaultUILanguage / GetUserDefaultLocaleName 取系统语言
+    "Win32_Globalization",
+    # 主题：读注册表 AppsUseLightTheme 判定系统深浅色
+    "Win32_System_Registry",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+# 注意：不要设 panic = "abort"。
+# scan::start() 用 std::panic::catch_unwind 实现「永不 panic 到调用方」的契约
+# （MFT 记录来自可能损坏的卷，属不可信输入）。panic = "abort" 会让 catch_unwind
+# 完全失效，扫描线程任何 panic 直接终止整个进程。
+# 实测代价：不设 abort 时产物 4,696,576 B，设 abort 时为 4,440,576 B，
+# 即 **+256,000 B（约 250 KiB / +5.8%）**——为保住线程级 panic 隔离，接受该代价。
+strip = true

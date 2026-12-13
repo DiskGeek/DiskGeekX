@@ -1,0 +1,28 @@
+# 刷新手段探针  2026-12-10 12:53:38
+exe=E:\diskgeek\target\release\DiskGeekX.exe
+hwnd=0x9D1166  window=(189,182)-(1551,1054)
+
+## 基准（浅色，属性=0）
+baseline(attr=0)                               caption=#FFFFFF mean=255 LIGHT  attr20: hr=0x00000000 dark=0
+
+## 写属性=1(dark)，不刷新
+DwmSetWindowAttribute(20,1) hr=0x00000000
+after set dark, no refresh                     caption=#FFFFFF mean=255 LIGHT  attr20: hr=0x00000000 dark=1
+
+## A: SetWindowPos(SWP_FRAMECHANGED|NOMOVE|NOSIZE|NOZORDER|NOACTIVATE)
+A: SetWindowPos FRAMECHANGED                   caption=#FFFFFF mean=255 LIGHT  attr20: hr=0x00000000 dark=1
+
+## B: RedrawWindow(RDW_FRAME|RDW_INVALIDATE|RDW_UPDATENOW|RDW_ALLCHILDREN)
+B: RedrawWindow RDW_FRAME                      caption=#FFFFFF mean=255 LIGHT  attr20: hr=0x00000000 dark=1
+
+## C: SetWindowPos(HWND_TOP, NOMOVE|NOSIZE|NOACTIVATE) —— 只改 z 序
+C: SetWindowPos HWND_TOP                       caption=#FFFFFF mean=255 LIGHT  attr20: hr=0x00000000 dark=1
+
+## D: WM_NCACTIVATE FALSE -> TRUE
+D: WM_NCACTIVATE toggle                        caption=#000000 mean=0   DARK  attr20: hr=0x00000000 dark=1
+
+## 反向验证：属性=0(light)，用上面生效的手段刷新
+DwmSetWindowAttribute(20,0) hr=0x00000000
+reverse -> light                               caption=#FFFFFF mean=255 LIGHT  attr20: hr=0x00000000 dark=0
+
+winner=D  reverse_ok=True

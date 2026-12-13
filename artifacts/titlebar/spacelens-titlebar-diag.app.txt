@@ -1,0 +1,8 @@
+ts_ms=1796878620908 theme=Light hwnd=0x95310C attr=20 hr=0x00000000 dark=0
+ts_ms=1796878624450 theme=Dark hwnd=0x95310C attr=20 hr=0x00000000 dark=1
+ts_ms=1796878627157 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+ts_ms=1796878630348 theme=Light hwnd=0x124117A attr=20 hr=0x00000000 dark=0
+ts_ms=1796878633825 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+ts_ms=1796878639415 theme=Light hwnd=0x124117A attr=20 hr=0x00000000 dark=0
+ts_ms=1796878642908 theme=Light hwnd=0x125117A attr=20 hr=0x00000000 dark=0
+ts_ms=1796878643790 theme=Dark hwnd=0xA31166 attr=20 hr=0x00000000 dark=1

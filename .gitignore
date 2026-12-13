@@ -1,0 +1,16 @@
+# Rust build outputs and local toolchain
+/target/
+/.toolchain/
+/dist/
+
+# Local logs and temporary files
+*.log
+*.tmp
+
+# Machine-specific recovery data and settings backups
+/artifacts/acl-recovery/
+/artifacts/**/settings.original.json
+
+# Portable runtime settings
+/DiskGeekX.portable
+/settings.json

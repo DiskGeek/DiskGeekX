@@ -1,0 +1,44 @@
+12:57:00.341  [orig] settings.json = {   "unit": "Auto",   "default_mode": "Auto",   "excluded_paths": [],   "theme": "dark" } 
+12:57:00.361  [env] exe=E:\diskgeek\target\release\DiskGeekX.exe  size=5189120  screens={X=0,Y=0,Width=1920,Height=1080}
+12:57:04.070  [shot] 01-light-startup               pref=light fg=True  title=#FFFFFF edge=#FFFFFF size=1362x872    auto dwm(dark=0 hr=0x00000000)
+12:57:04.071         diag: ts_ms=1796878620908 theme=Light hwnd=0x95310C attr=20 hr=0x00000000 dark=0
+12:57:05.226  [click] 主题开关 @client(1296,26)  light -> dark（运行时不重启） -> settings.theme=dark
+12:57:06.668  [shot] 02-light-to-dark-runtime       pref=dark  fg=True  title=#000000 edge=#171C23 size=1362x872    auto dwm(dark=1 hr=0x00000000)
+12:57:06.669         diag: ts_ms=1796878624450 theme=Dark hwnd=0x95310C attr=20 hr=0x00000000 dark=1
+12:57:07.032  [restart] 关闭进程；settings.json theme=dark（运行切换已持久化）
+12:57:10.091  [shot] 03-dark-startup-after-restart  pref=dark  fg=True  title=#000000 edge=#171C23 size=1362x872    auto dwm(dark=1 hr=0x00000000)
+12:57:10.092         diag: ts_ms=1796878627157 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+12:57:11.118  [click] 主题开关 @client(1296,26)  dark -> auto（系统 AppsUseLightTheme=1 → 界面浅色） -> settings.theme=auto
+12:57:12.152  [click] 主题开关 @client(1296,26)  auto -> light -> settings.theme=light
+12:57:13.575  [shot] 04-dark-to-light-runtime       pref=light fg=True  title=#FFFFFF edge=#FFFFFF size=1362x872    auto dwm(dark=0 hr=0x00000000)
+12:57:13.575         diag: ts_ms=1796878630348 theme=Light hwnd=0x124117A attr=20 hr=0x00000000 dark=0
+12:57:14.618  [click] 主题开关 @client(1296,26)  light -> dark -> settings.theme=dark
+12:57:15.892  [rect] 05-dark-maximized window=(0,0)-(1920,1040)
+12:57:15.903  [shot] 05-dark-maximized              pref=dark  fg=True  title=#030304 edge=#171C23 size=1920x1040   screen(app rect) dwm(dark=1 hr=0x00000000)
+12:57:15.904         diag: ts_ms=1796878633825 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+12:57:17.180  [rect] 06-dark-restored window=(33,26)-(1395,898)
+12:57:17.190  [shot] 06-dark-restored               pref=dark  fg=True  title=#000000 edge=#171C23 size=1362x872    screen(app rect) dwm(dark=1 hr=0x00000000)
+12:57:17.191         diag: ts_ms=1796878633825 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+12:57:18.301  [focus] overlay=0xB0095E foreground=0xB0095E app=0x124117A  app_is_foreground=False
+12:57:18.330  [rect] 07-dark-inactive window=(17,10)-(1379,882)
+12:57:18.340  [shot] 07-dark-inactive               pref=dark  fg=False title=#2B2B2B edge=#171C23 size=1362x872    screen(app rect) dwm(dark=1 hr=0x00000000)
+12:57:18.340         diag: ts_ms=1796878633825 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+12:57:20.202  [click] 主题开关 @client(1296,26)  dark -> auto -> settings.theme=auto
+12:57:21.287  [click] 主题开关 @client(1296,26)  auto -> light -> settings.theme=light
+12:57:21.934  [focus] overlay=0xB1095E foreground=0xB1095E app=0x124117A  app_is_foreground=False
+12:57:21.964  [rect] 08-light-inactive window=(17,10)-(1379,882)
+12:57:21.974  [shot] 08-light-inactive              pref=light fg=False title=#FFFFFF edge=#FFFFFF size=1362x872    screen(app rect) dwm(dark=0 hr=0x00000000)
+12:57:21.974         diag: ts_ms=1796878639415 theme=Light hwnd=0x124117A attr=20 hr=0x00000000 dark=0
+12:57:23.290  [probe] light: PASS 属性在窗口首次可见之前就已生效（无标题栏启动闪烁）（firstWant=52ms firstVisible=154ms darkAtVisible=0）
+12:57:24.173  [probe] dark: PASS 属性在窗口首次可见之前就已生效（无标题栏启动闪烁）（firstWant=116ms firstVisible=156ms darkAtVisible=1）
+12:57:24.544  [diag] 应用写入的 DWM 诊断共 8 行
+12:57:24.546         ts_ms=1796878620908 theme=Light hwnd=0x95310C attr=20 hr=0x00000000 dark=0
+12:57:24.547         ts_ms=1796878624450 theme=Dark hwnd=0x95310C attr=20 hr=0x00000000 dark=1
+12:57:24.547         ts_ms=1796878627157 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+12:57:24.548         ts_ms=1796878630348 theme=Light hwnd=0x124117A attr=20 hr=0x00000000 dark=0
+12:57:24.548         ts_ms=1796878633825 theme=Dark hwnd=0x124117A attr=20 hr=0x00000000 dark=1
+12:57:24.549         ts_ms=1796878639415 theme=Light hwnd=0x124117A attr=20 hr=0x00000000 dark=0
+12:57:24.549         ts_ms=1796878642908 theme=Light hwnd=0x125117A attr=20 hr=0x00000000 dark=0
+12:57:24.550         ts_ms=1796878643790 theme=Dark hwnd=0xA31166 attr=20 hr=0x00000000 dark=1
+12:57:24.555  [restore] settings.json <- settings.original.json（theme=dark）
+12:57:24.559  [csv] 8 行 -> E:\diskgeek\artifacts\titlebar\titlebar-samples.csv

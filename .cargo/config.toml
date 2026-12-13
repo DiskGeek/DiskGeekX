@@ -1,0 +1,13 @@
+# Windows GNU 目标：GUI 子系统（窗口属性由 src/main.rs 的 windows_subsystem 保证）
+# + 静态链接 gcc 运行时（产物不依赖 MinGW 运行时 DLL）。
+#
+# 链接器走 PATH：安装 mingw-w64 后把其 bin 目录加入 PATH 即可（也可用 MSVC 工具链，
+# 那时本节不生效，无需 MinGW）。
+#
+# `--no-insert-timestamp` 的理由：
+#   MinGW 的 ld 默认把**当前时间**写进 PE 头的 COFF TimeDateStamp 字段，导致同一份
+#   源码两次干净构建得到不同字节（大小相同、SHA-256 不同）。加上该选项后两次构建
+#   逐字节一致，"用哈希核对产物"才有意义。
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+rustflags = ["-C", "link-args=-mwindows -static-libgcc -static -Wl,--no-insert-timestamp"]

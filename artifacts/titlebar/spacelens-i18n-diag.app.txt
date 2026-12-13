@@ -1,0 +1,8 @@
+lang=en
+display=English
+env_override=None
+scan_label=Scan
+portable=false
+settings_path=C:\Users\timi\AppData\Roaming\SpaceLens\settings.json
+theme_pref=dark
+theme=Dark

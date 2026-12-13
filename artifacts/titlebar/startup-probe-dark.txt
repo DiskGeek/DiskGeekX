@@ -1,0 +1,10 @@
+# 启动时序探针 settings.json theme=dark（期望属性 dark=1）
+进程启动 → 首次看到窗口对象（可能仍隐藏）: 22 ms
+首次读到属性=期望值:                      116 ms
+窗口首次可见:                            156 ms
+首次可见时属性值 dark=                    1
+verdict: PASS 属性在窗口首次可见之前就已生效（无标题栏启动闪烁）
+
+    22 ms  visible=False DwmGetWindowAttribute(20): hr=0x00000000 dark=0
+   116 ms  visible=False DwmGetWindowAttribute(20): hr=0x00000000 dark=1
+   156 ms  visible=True  DwmGetWindowAttribute(20): hr=0x00000000 dark=1

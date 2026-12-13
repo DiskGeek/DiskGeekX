@@ -1,0 +1,174 @@
+# AGENTS.md — 调用 Disk Geek X 的契约
+
+扫描分区/目录，输出 **CSV + JSON 报告**。**只读**：不提供删除能力，清理由调用方执行并经用户确认。
+
+schema：契约 `spacelens.contract/1`｜报告 `spacelens.agent-report/1`｜CSV `spacelens.csv/2`（`--out`，10 列）/`csv/1`（`--csv`，旧 8 列）
+
+涉及发版或热修复时，按[内部发版验收计划](docs/RELEASE-ACCEPTANCE.md)验收实际分发包并填单版记录。候选包变更后重新验收，必需项齐全且文件 SHA-256 一致才放行。
+
+## 1. 怎么调（GUI 子系统，没有 stdout）
+
+PowerShell 的 `&` **不等待**（0.02 s 即返回）。必须用 `cmd /c` 或 `Start-Process -Wait`：
+
+```powershell
+$exe = (Resolve-Path 'target\release\DiskGeekX.exe').Path      # 走 release 产物；不要写裸文件名让 PATH 去猜
+cmd /c "$exe `"C:`" `"D:\out\r.csv`""; echo $LASTEXITCODE     # 推荐：会等待；或 Start-Process -Wait
+```
+完整可复制流程见 **§7 模板**。exe 位置按序取第一个存在：`target\release\DiskGeekX.exe` →
+`target\debug\DiskGeekX.exe`（**勿用 debug 判断性能**）；
+用 `--print-contract` 或报告 `tool_version` 核对版本——**≤0.2.5 只在参数含 `--scan` 时进 CLI**，
+用它跑 `--print-contract` 或位置参数会弹 GUI 并挂住调用方。
+
+**⚠ 别把 `C:\` 带引号传给 cmd**（实测）：`cmd /c "...exe" "C:\" "out.csv"` 里尾部 `\` 会转义收尾引号，
+cmd 把参数拆错 → `exit 2 缺少输出路径`。写法安全顺序：`C:`（不带反斜杠）＞ 不加引号写 `C:\` ＞ `"C:\\"`。
+
+**成功判据（三条全中）**：① 退出码 `0` ② `<OUT>.json` 存在且 `status="ok"` ③ `csv.rows` == CSV 数据行数（总行数−1）。
+仅是**必要条件**：完整性还要看 `warnings` / `is_admin` / `mode_actual` / `skipped`（见 §4）。
+
+CSV 和 Agent 报告分别以临时文件 + rename 替换（不是跨文件事务），仍可能读到**上次的旧文件** → 用带时间戳的文件名，或运行前先删目标，
+再用 mtime 判定新鲜度。`elapsed_ms` 只计扫描本身、不含进程启停（小目录可能为 0），别据此判断新旧。
+参数错误前先删 `%TEMP%\spacelens-cli-error.txt`，否则会读到上次的残留原因。
+
+## 2. 语法
+
+```
+DiskGeekX.exe <TARGET> <OUT.csv> [--top N] [--report R.json] [--mode mft|dir|auto]
+DiskGeekX.exe --scan <TARGET> --out <OUT.csv>     # 等价
+DiskGeekX.exe --scan <T> --csv <OUT.csv>          # 旧版 8 列
+DiskGeekX.exe --print-contract <OUT.json>         # 只导出契约
+```
+
+| 项 | 说明 |
+|---|---|
+| `<TARGET>` | 分区 `C:` / `C:\`，或目录 |
+| `<OUT.csv>` | 父目录自动创建；默认替换扩展名为 `.json`，也可用 `--report` 指定。两个输出指向同一文件时，在写输出前退出 `2` |
+| `--top N` | 按 `size` 降序只写前 N 行数据（**N 含根行**）。报告 `files/dirs/bytes/alloc` **仍是全量**，只有 `csv.rows` 是截断值。**截断后 `id/parent` 不完整，不能重建树**；且 `--top` 后再按分类筛会**漏掉排在 N 名外的小文件类**（小 cache/log 永远进不了榜）——要"完整可清理清单"就别用 `--top`（或按类别分开扫） |
+| `--mode` | 默认 `auto`；`mft` 需管理员+本地 NTFS，`dir` 无条件可用 |
+| 其它 | `--opt=value` 可用；`--` 之后全当位置参数；`-d:\path` 视为路径；**零参数才开 GUI**，有参数一律 CLI |
+
+## 3. 退出码
+
+| 码 | 含义 | 下一步 |
+|---|---|---|
+| 0 | 成功 | 读报告，**必看 `warnings`** |
+| 1 | 运行期错误（目标不存在/非目录/权限/写盘失败） | 读 `error`、`error_kind` |
+| 2 | 参数错误 | 读 `%TEMP%\spacelens-cli-error.txt`（原因 + usage） |
+| 3 | 被取消 | 丢弃残缺结果 |
+
+`exit=0` 不代表数据完整：非管理员回退、目录被跳过都会写进 `warnings`。
+
+扫描失败时不会生成新的 CSV，Agent 报告中 `csv=null`。参数错误（含输出冲突）不写报告；写盘失败可能已生成部分输出。不论是否有文件，都必须先看退出码。
+失败报告里的 `bytes/files=0` 是空值，**不是"目录为空"**；`elapsed_ms=0` 也不代表异常。
+失败报告的 `warnings` 仍会带「非管理员回退」这类环境告警——那是噪声，不代表真的扫过。
+
+`error_kind` 只有粗分类，**不要单凭它下结论**：
+
+| error_kind | 实际含义 | 提醒 |
+|---|---|---|
+| `VolumeNotFound` | 解析不到目标 | **不区分**"盘符不存在"与"路径不存在"（实测两者都是它）；要读 `error` 文本/os error 号 |
+| `IoError` | 目标存在但不是目录、或读取失败 | 例：把文件当目标 |
+| `Unsupported` | 该模式不支持此目标 | 例：对不存在的路径用 `--mode mft` |
+
+报告里的 `error` 含底层原因（如 `The system cannot find the path specified. (os error 3)`），向用户解释时用它，不要用 `error_kind`。
+
+## 4. 报告（`<OUT>.json`）
+
+字段：`schema, tool_version, status, exit_code, error, error_kind, target, target_abs, mode_requested, mode_actual, fallback_reason, is_admin, elapsed_ms, files, dirs, bytes, alloc, skipped, csv{schema,path,rows,bytes,columns[10]}, warnings[]`
+
+`target` 保留输入，`target_abs` 和 CSV 的 `path_abs` 按进程工作目录解析为绝对路径。`skipped>0` 时查看 `warnings`：`dir` 统计跳过的文件系统项，`mft` 统计跳过的 MFT 记录（可能包含正常的未使用记录）。`auto` 以非管理员身份回退到 `dir` 时会提示；显式 `--mode dir` 不算回退。
+
+**三处「bytes」别混**：报告顶层 `bytes` = 全量逻辑大小合计；`csv.bytes` = **CSV 文件自身的字节数**（用于核对新鲜度）；
+CSV 行的 `size`/`alloc` = 单个条目大小。判断"能腾多少空间"看条目 `size`（`mft` 模式看 `alloc`），不是看报告 `bytes`。
+
+**`size` / `alloc` 口径随模式变化**：
+
+| 模式 | `size` | `alloc` |
+|---|---|---|
+| `mft` | 逻辑大小 | **真实分配大小**（问"能腾多少空间"用它） |
+| `dir` | 逻辑大小 | **等于 `size`，占位值**（目录枚举拿不到分配大小）→ 用 `size` 估算，簇对齐误差通常 <5% |
+
+**`dir` 模式按目录项统计，硬链接可能重复计量；默认不进入 junction。** 扫描汇总与系统卷已用空间的统计口径不同，没有固定偏差区间。`skipped` 也可能包含实际未统计的条目。单条目及候选求和只作估算；`mft` 的 `alloc` 也不等同于实际可回收量，例如删除硬链接之一未必释放其数据。规则关键字（`System32`、`cache` 等）**大小写不敏感**。
+
+**规模提示**：C: 全量约 67 万行 / **~237 MB** CSV。全量扫描前确认目标盘有空间；仅探索用 `--top`，
+但要完整清单就得全量（见 §2 的 `--top` 漏检说明）。
+
+**`cache` 规则有已知漏检**（实测漏 571 行 / 约 1.39 GiB，未去重）：只认 `\cache\`、`\temp\`、`\tmp\` 等固定路径，
+以下常见命名**不会**命中，需要你按名字补判：`crx_cache`、`component_crx_cache`、`Code Cache`、`LocalCache`、
+`GPUCache`、`ShaderCache`、`Service Worker\CacheStorage`、WebView2 系缓存目录。不要因此宣称"C 盘只有这点缓存"。
+
+## 5. CSV（`--out`）
+
+```
+id,parent,name,size,alloc,files,mtime,attrs,path_abs,reclaim_class
+```
+
+`id/parent`：节点 id 与父下标（根 `parent` 空，可重建树）｜`name`：**相对扫描根的路径**（根为空串）｜
+`files`：递归文件数｜`mtime`：Unix 秒（0=未知）｜`attrs`：`0x1` 目录、`0x2` 隐藏、`0x4` 系统｜
+**`path_abs`：绝对路径，可直接用于后续操作**。
+
+### `reclaim_class`：事实分类，不是删除建议（按优先级先命中先返回）
+
+| 值 | 规则 | 匹配对象 |
+|---|---|---|
+| `system_protected` | 扫描根自身；`Windows\System32`/`WinSxS`/`SysWow64`、`$Recycle.Bin`、`System Volume Information`；程序自身目录 | 完整绝对路径 |
+| `cache` | 含 `\cache\`、`\temp\`、`\tmp\`、`SoftwareDistribution\Download`、`\.cache\`，或以 `\cache`/`\temp`/`\tmp` 结尾 | **仅扫描根之下** |
+| `temp` | 名以 `~` 开头，或扩展名 `tmp`/`temp`/`bak` | 仅文件名 |
+| `log` | 扩展名 `log`/`etl`/`dmp`，或名为 `memory.dmp` | 仅文件名 |
+| `installer` | 扩展名 `msi`/`msu`/`msp` | 仅文件名 |
+| `large_old` | 非目录、`size ≥ 500 MiB`（524,288,000 B）、`mtime` 距**扫描开始** ≥180 天；`mtime=0` 不计入 | 大小+时间 |
+| `unknown` | 其余 | — |
+
+三个易混点：**「程序自身目录」= 本次运行的 exe 所在目录（含子目录）**——exe 若放在被扫目录内，那棵子树会全部变成
+`system_protected`、候选莫名消失；**扫描根自身永远是 `system_protected`**（与根名无关，`\temp`/`\tmp` 结尾规则只作用于根之下）；
+`cache` 优先级高于 `temp`，所以 `...\Temp\a.tmp` 归 `cache`——按单一类别过滤会漏，判"可清理"请按集合 `cache+temp+log+installer+large_old`。
+
+CSV 为 **UTF-8 with BOM + CRLF**，含逗号/引号/空格的字段按 RFC4180 加引号；用 `Import-Csv` 读，别手工 `-split ','`
+（PS 5.1 按 ANSI 读中文/长路径会乱码，`path_abs` 乱码会导致**误删**）。
+
+## 6. 硬性闸门：删除必须用户确认
+
+1. 按 `reclaim_class` 选候选（`--top` 控制规模）。
+2. **先做父子去重再求和**：命中项常是"目录 + 其子目录"，直接求和会重复计（实测同一份数据会把 2.4 GB 报成 11 GB）。
+   只保留"最高层的命中项"（其父路径没有同类命中）；给用户的总量才加「约」。
+3. 逐条展示：`path_abs` / 大小 / `reclaim_class` / 建议理由。
+4. **`system_protected` 一律不列入建议**。
+5. 用户明确确认后，才用**你自己的工具**删除（Disk Geek X 不参与）。
+6. 记录：扫描产物路径与 `csv.bytes`、候选清单、用户确认原话。
+
+## 7. 模板
+
+```powershell
+$exe  = (Resolve-Path 'target\release\DiskGeekX.exe').Path
+$csv  = "D:\out\r-$(Get-Date -Format yyyyMMdd-HHmmss).csv"    # 时间戳名 → 天然不读到旧文件
+Remove-Item "$env:TEMP\spacelens-cli-error.txt" -ErrorAction SilentlyContinue
+cmd /c "$exe `"C:`" `"$csv`" --top 500"                       # 不加 --top 则得完整清单
+if ($LASTEXITCODE -ne 0) { Get-Content "$env:TEMP\spacelens-cli-error.txt" -Raw; exit 1 }
+$r = Get-Content ($csv -replace '\.csv$','.json') -Raw | ConvertFrom-Json
+if ($r.status -ne 'ok') { $r.error; exit 1 }
+$r.warnings | ForEach-Object { Write-Host "⚠ $_" }             # 非空 → 告知用户结果可能不全
+# 读 CSV 必须 Import-Csv（自动处理 BOM/引号），不要 -split ','
+$hits = Import-Csv $csv -Encoding UTF8 |
+  Where-Object { $_.reclaim_class -in @('cache','temp','log','installer','large_old') }
+# 父子去重：父路径也在命中集里就丢弃（只留最上层的命中项）
+$paths = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+$hits | ForEach-Object { [void]$paths.Add($_.path_abs) }
+$top = $hits | Where-Object {
+    $p = [IO.Path]::GetDirectoryName($_.path_abs)
+    while ($p) { if ($paths.Contains($p)) { return $false }; $p = [IO.Path]::GetDirectoryName($p) }
+    $true } | Sort-Object { [int64]$_.size } -Descending | Select-Object -First 30
+$top | Format-Table @{n='GB';e={[math]::Round([int64]$_.size/1GB,2)}},reclaim_class,path_abs
+"去重后约 {0:N2} GB" -f ((($top | Measure-Object { [int64]$_.size } -Sum).Sum)/1GB)
+# 展示后停下等用户逐条确认，再自行删除
+```
+
+## 8. 不提供 / 版本
+
+不提供：删除、回收站、清理执行；清理建议文案（只给事实分类）；破坏性参数；stdout 输出。
+
+| 版本 | 能力 |
+|---|---|
+| 0.4.3 | 树图改用新配色；0.4.2 起 EXE 带应用图标（文件图标 + 窗口/任务栏图标）；0.4.0 起 15 种界面语言（跟随系统，默认英文）、单 EXE 便携模式（`DiskGeekX.portable` 标记文件） |
+| 0.3.2 | 产品名再改为 **Disk Geek X**：窗口标题 `Disk Geek X (0.3.2)`、产物 **DiskGeekX.exe**、导出名前缀 `DiskGeekX_`。改名只需改 `src/brand.rs` + `build.rs` 两处字面量（有漂移守卫单测） |
+| 0.3.1 | 产品改名 **Disk GX**：窗口标题带版本号 `Disk GX (0.3.1)`、产物 **DiskGX.exe**、EXE 属性产品名 `Disk GX`、导出名前缀 `DiskGX_`。**内部标识不变**：crate/lib 名 `spacelens`、schema `spacelens.*`、设置目录 `%APPDATA%\\SpaceLens`、环境变量 `SPACELENS_*`、`%TEMP%\\spacelens-cli-error.txt` |
+| 0.3.0 | 位置参数、`--out`、`--top`、`--report`、`--print-contract`、CSV v2、`agent-report/1`；**有参数即 CLI**（旧版仅在含 `--scan` 时进 CLI，否则弹窗挂死） |
+| ≤0.2.5 | 仅 `--scan/--mode/--json/--csv` |

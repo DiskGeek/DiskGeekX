@@ -1,0 +1,10 @@
+13:07:28.426  [focus] activated on try 1 (fg=app=0x16402F8)
+13:07:38.179  [focus] WARN 无法把窗口提到前台（前台=0x5601E2）
+13:07:38.181  [minimize] is_iconic_after_minimize=True
+13:07:38.624  [shot] 09-dark-minimize-restore   rect=(215,208)-(1577,1080) title=#2B2B2B client=#171C23 dwm(dark=1 hr=0x00000000)  深色：最小化→还原后
+13:07:38.957  [style] GWL_STYLE=0x16CF0000 GWL_EXSTYLE=0x40118  flags=WS_CAPTION,WS_SYSMENU,WS_THICKFRAME,WS_MINIMIZEBOX,WS_MAXIMIZEBOX
+13:07:38.968  [hittest] caption-center=(896,223) -> 2 (2=HTCAPTION) | left-edge -> 10 (10=HTLEFT) | top-edge -> 12 (12=HTTOP)
+13:07:39.370  [shot] 10-dark-caption-hittest    rect=(215,208)-(1577,1080) title=#2B2B2B client=#171C23 dwm(dark=1 hr=0x00000000)  深色：原生标题栏命中测试（HTCAPTION=可拖动；样式位完整）
+13:07:41.091  [icon] 已发送 WM_NCLBUTTONDOWN(HTSYSMENU) + 窗口内鼠标移动（触发下一帧）→ 期望切回首页
+13:07:41.484  [shot] 11-dark-caption-icon-home  rect=(215,208)-(1577,1080) title=#2B2B2B client=#171C23 dwm(dark=1 hr=0x00000000)  深色：标题栏图标点击（结果页→首页）
+13:07:41.491  [restore] settings.json theme=dark
