@@ -112,8 +112,16 @@
 1. 配置提交者身份，创建首次提交（已完成）；
 2. 建公开仓库并推送 `main`；
 3. 构建 0.6.0：`DGX_UPDATE_URL=https://github.com/<owner>/DiskGeekX/releases/latest/download/latest.json`；
-4. 生成 `latest.json`（version/size/sha256 与产物一致），与 EXE 一起上传为 release 资产；
+4. 生成 `latest.json`（`scripts/make-update-manifest.ps1`：自动核对 EXE 版本、大小与 SHA-256），与 EXE 一起上传为 release 资产；
 5. 用 0.5.0 或 0.6.0 的前一候选包实测一次（U7），把结果填入单版验收记录。
+
+```powershell
+$env:DGX_UPDATE_URL = 'https://github.com/<owner>/DiskGeekX/releases/latest/download/latest.json'
+cargo build --release --locked
+.\scripts\make-update-manifest.ps1 -Exe .\target\release\DiskGeekX.exe -Version 0.6.0 `
+    -Url https://github.com/<owner>/DiskGeekX/releases/download/v0.6.0/DiskGeekX.exe `
+    -NotesUrl https://github.com/<owner>/DiskGeekX/releases/tag/v0.6.0
+```
 
 ## 8. 本轮实施结果（2026-12-13）
 
