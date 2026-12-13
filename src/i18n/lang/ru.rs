@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "Светлая",
         Key::ThemeDark => "Тёмная",
         Key::ThemeSwitched => "Тема изменена: {theme}",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "Обновление программы",
+        Key::CheckForUpdates => "Проверить обновления",
+        Key::UpdateChecking => "Проверка обновлений…",
+        Key::UpdateAvailable => "Доступна версия {version}",
+        Key::UpdateUpToDate => "У вас последняя версия ({version})",
+        Key::UpdateDownload => "Скачать обновление",
+        Key::UpdateDownloading => "Загрузка…",
+        Key::UpdateReady => "Обновление {version} готово",
+        Key::UpdateRestart => "Перезапустить и обновить",
+        Key::UpdateLater => "Позже",
+        Key::UpdateSkipVersion => "Пропустить эту версию",
+        Key::UpdateAutoCheck => "Проверять обновления при запуске",
+        Key::UpdateFailed => "Не удалось обновить: {e}",
+        Key::UpdateNoWrite => "Нет доступа на запись в папку программы: {path}",
+        Key::UpdateNotes => "Примечания к выпуску",
+        Key::UpdateCurrent => "Текущая версия {version}",
+        Key::UpdateManualDownload => "Скачать вручную",
     }
 }

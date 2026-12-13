@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "Světlý",
         Key::ThemeDark => "Tmavý",
         Key::ThemeSwitched => "Motiv změněn na {theme}",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "Aktualizace softwaru",
+        Key::CheckForUpdates => "Zkontrolovat aktualizace",
+        Key::UpdateChecking => "Kontrola aktualizací…",
+        Key::UpdateAvailable => "K dispozici je verze {version}",
+        Key::UpdateUpToDate => "Máte nejnovější verzi ({version})",
+        Key::UpdateDownload => "Stáhnout aktualizaci",
+        Key::UpdateDownloading => "Stahování…",
+        Key::UpdateReady => "Aktualizace {version} je připravena",
+        Key::UpdateRestart => "Restartovat a aktualizovat",
+        Key::UpdateLater => "Později",
+        Key::UpdateSkipVersion => "Přeskočit tuto verzi",
+        Key::UpdateAutoCheck => "Kontrolovat aktualizace při spuštění",
+        Key::UpdateFailed => "Aktualizace se nezdařila: {e}",
+        Key::UpdateNoWrite => "Nelze zapisovat do složky programu: {path}",
+        Key::UpdateNotes => "Poznámky k vydání",
+        Key::UpdateCurrent => "Aktuální verze {version}",
+        Key::UpdateManualDownload => "Stáhnout ručně",
     }
 }

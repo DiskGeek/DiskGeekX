@@ -35,6 +35,8 @@ main.rs ──► cli.rs ──► scan::start() ──► ScanEvent 流 ──�
 | `report.rs` | Agent 报告（`spacelens.agent-report/1`）与自描述契约（`spacelens.contract/1`） |
 | `reclaim.rs` | `reclaim_class` 纯函数分类，无 IO、无系统时间 |
 | `settings.rs` | 设置持久化（`%APPDATA%\SpaceLens\settings.json`，便携模式写 EXE 目录） |
+| `update/*` | 自动更新：清单校验、WinHTTP 传输、SHA-256、下载、就地替换/回滚、更新器进程 |
+| `ui/update.rs` | 更新界面状态机：命令条按钮、对话框、启动时 24h 节流检查 |
 | `i18n/*` | 语言键与 15 种语言文案；按系统 UI 语言自动选择，`SPACELENS_LANG` 可覆盖 |
 
 ## 扫描路径选择
@@ -74,6 +76,19 @@ main.rs ──► cli.rs ──► scan::start() ──► ScanEvent 流 ──�
 ## 设置与便携模式
 
 默认写 `%APPDATA%\SpaceLens\settings.json`。若 EXE 同目录存在 `DiskGeekX.portable` 标记文件，则设置写到 EXE 同目录的 `settings.json`，便于 U 盘携带。
+
+## 自动更新
+
+单文件 EXE 不能覆盖自身，因此更新分成"下载"和"替换"两段：
+
+1. `update/check.rs` 拉取 `latest.json`（`spacelens.update/1`），严格校验 schema、版本、https、主机白名单、大小与 SHA-256 格式；
+2. WinHTTP 下载到 `%LOCALAPPDATA%\DiskGeekX\updates\`，边下边算校验，大小或哈希不符立即删除；
+3. 用户点「重启并更新」后，`update/apply.rs` 把当前进程复制成 `%TEMP%\DiskGeekX-updater-*.exe` 并启动，
+   主进程退出；更新器等待父进程结束，重算哈希，把原文件改名为 `.old`、新文件移入原位、启动新版本；
+4. 替换失败时用 `.old` 恢复；成功后 `.old` 保留到下一次更新。
+
+只有"用户确认"才替换；目录不可写（如 Program Files）直接降级为手动下载，不尝试提权。
+更新源地址在构建时通过 `DGX_UPDATE_URL` 注入；未配置时自动检查静默跳过。
 
 ## 可复现构建
 

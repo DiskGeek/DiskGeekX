@@ -25,6 +25,9 @@ fn main() -> eframe::Result<()> {
     // 多语言：按系统 UI 语言自动选择（取不到或不受支持时回退英文）；无切换 UI。
     let lang = spacelens::i18n::init();
 
+    // 清理上一次更新留下的临时更新器副本（更新器无法删除自身；超过 1 天的才删）。
+    spacelens::update::apply::cleanup_stale();
+
     // AppState::new 内部完成：Settings::load_or_default()（默认模式 + 单位）+
     // 逻辑驱动器枚举（首页磁盘卡片的真实数据，UI 不自己读盘）+ 管理员检测。
     let state = AppState::new(Arc::new(RealScanner));

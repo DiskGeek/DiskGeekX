@@ -1,6 +1,6 @@
 [package]
 name = "spacelens"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 build = "build.rs"
 description = "Disk Geek X - NTFS MFT fast disk usage analyzer (Rust + egui native)"
@@ -47,6 +47,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_Globalization",
     # 主题：读注册表 AppsUseLightTheme 判定系统深浅色
     "Win32_System_Registry",
+    # 自动更新：WinHTTP（HTTPS 下载，走系统代理/TLS）
+    "Win32_Networking_WinHttp",
 ] }
 
 [profile.release]

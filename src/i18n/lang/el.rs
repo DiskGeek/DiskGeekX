@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "Φωτεινό",
         Key::ThemeDark => "Σκοτεινό",
         Key::ThemeSwitched => "Το θέμα άλλαξε σε {theme}",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "Ενημέρωση λογισμικού",
+        Key::CheckForUpdates => "Έλεγχος ενημερώσεων",
+        Key::UpdateChecking => "Γίνεται έλεγχος ενημερώσεων…",
+        Key::UpdateAvailable => "Η έκδοση {version} είναι διαθέσιμη",
+        Key::UpdateUpToDate => "Έχετε την τελευταία έκδοση ({version})",
+        Key::UpdateDownload => "Λήψη ενημέρωσης",
+        Key::UpdateDownloading => "Γίνεται λήψη…",
+        Key::UpdateReady => "Η ενημέρωση {version} είναι έτοιμη",
+        Key::UpdateRestart => "Επανεκκίνηση και ενημέρωση",
+        Key::UpdateLater => "Αργότερα",
+        Key::UpdateSkipVersion => "Παράλειψη αυτής της έκδοσης",
+        Key::UpdateAutoCheck => "Έλεγχος ενημερώσεων κατά την εκκίνηση",
+        Key::UpdateFailed => "Η ενημέρωση απέτυχε: {e}",
+        Key::UpdateNoWrite => "Δεν είναι δυνατή η εγγραφή στον φάκελο του προγράμματος: {path}",
+        Key::UpdateNotes => "Σημειώσεις έκδοσης",
+        Key::UpdateCurrent => "Τρέχουσα έκδοση {version}",
+        Key::UpdateManualDownload => "Μη αυτόματη λήψη",
     }
 }

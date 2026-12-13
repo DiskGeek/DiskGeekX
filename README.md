@@ -21,6 +21,7 @@
 | 右键菜单 | 表格和树图均使用内置只读菜单，支持资源管理器定位、复制路径/名称 |
 | 多语言 | 15 种界面语言，跟随系统自动选择（`SPACELENS_LANG` 可覆盖） |
 | 便携模式 | EXE 同目录放置 `DiskGeekX.portable` 标记文件 → 设置写到 EXE 旁边 |
+| 自动更新 | 启动后台检查（24 小时节流）或手动检查 → 下载 → SHA-256 校验 → 重启时就地替换单文件 EXE；旧版本保留为 `.old` 可手工回滚。目录不可写时降级为手动下载 |
 
 **写操作边界**：扫描与浏览不会修改被扫描的条目。应用内不提供删除、移动或重命名；`Delete` 不会删除条目，也不会弹出可执行文件操作的原生 Shell 菜单。导出、设置和诊断仍可写各自的输出文件。
 
@@ -59,7 +60,11 @@ DiskGeekX.exe <TARGET> <OUT.csv> [--top N] [--report R.json] [--mode mft|dir|aut
 DiskGeekX.exe --scan <TARGET> --out <OUT.csv>
 DiskGeekX.exe --scan <TARGET> --csv <OUT.csv>        # 旧版 8 列
 DiskGeekX.exe --print-contract <OUT.json>            # 只导出契约，不扫描
+DiskGeekX.exe --check-update <OUT.json>              # 检查更新（写 JSON，不弹窗）
 ```
+
+`--check-update` 的退出码：`0` 查询成功（已是最新或可更新，看 JSON 的 `status`）/ `1` 网络、清单或写盘错误 / `2` 参数错误。
+`status` 取值 `up_to_date` / `update_available` / `error`，schema 为 `spacelens.update-check/1`。
 
 | 参数 | 说明 |
 |---|---|
@@ -93,6 +98,7 @@ src/
   reclaim.rs         可回收类别分类（纯函数）
   report.rs          Agent 报告与自描述契约
   settings.rs        设置持久化
+  update/            自动更新（清单、WinHTTP、SHA-256、下载、替换/回滚）
 scripts/             开发脚本（环境激活、窗口截图、GUI 输入驱动）
 tests/               MFT 端到端、健壮性模糊、导出与取消的集成测试
 docs/ARCHITECTURE.md 模块职责与数据流
@@ -119,6 +125,9 @@ cargo test
 - 扫描是时间点近似，不保证与并发写入一致；无快照机制。
 - 依赖 Windows 10 1709+ / Windows 11 的 UCRT（`api-ms-win-crt-*`）；Windows 7 / 8.1 需先装 UCRT 更新包。
 - 大规模卷的全量 CSV 可能很大（约 67 万行 / ~237 MB），请先确认目标盘空间，或先用 `--top` 探索。
+- **自动更新的更新源需在构建时配置**（`DGX_UPDATE_URL`）；未配置时自动检查静默跳过，手动检查提示"尚未配置更新源"。
+- 0.6.0 之前的版本没有更新器，无法被本功能自动升级；首个可用链路是 0.6.0 → 后续版本。
+- 更新包未做代码签名（只有 HTTPS + SHA-256），首次运行可能触发 SmartScreen/杀软提示。
 
 ## 许可
 

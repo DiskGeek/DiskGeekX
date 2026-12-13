@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "ライト",
         Key::ThemeDark => "ダーク",
         Key::ThemeSwitched => "テーマを{theme}に切り替えました",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "ソフトウェア更新",
+        Key::CheckForUpdates => "更新を確認",
+        Key::UpdateChecking => "更新を確認しています…",
+        Key::UpdateAvailable => "新しいバージョン {version} があります",
+        Key::UpdateUpToDate => "最新バージョンです（{version}）",
+        Key::UpdateDownload => "更新をダウンロード",
+        Key::UpdateDownloading => "ダウンロード中…",
+        Key::UpdateReady => "更新 {version} の準備ができました",
+        Key::UpdateRestart => "再起動して更新",
+        Key::UpdateLater => "後で",
+        Key::UpdateSkipVersion => "このバージョンをスキップ",
+        Key::UpdateAutoCheck => "起動時に更新を確認",
+        Key::UpdateFailed => "更新に失敗しました：{e}",
+        Key::UpdateNoWrite => "プログラムフォルダーに書き込めません：{path}",
+        Key::UpdateNotes => "リリースノート",
+        Key::UpdateCurrent => "現在のバージョン {version}",
+        Key::UpdateManualDownload => "手動でダウンロード",
     }
 }

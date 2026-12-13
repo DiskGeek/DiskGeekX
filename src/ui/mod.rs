@@ -23,6 +23,7 @@ pub mod table;
 pub mod folderpick;
 mod explorer;
 pub mod theme;
+pub mod update;
 pub mod winhook;
 pub mod treemap;
 
@@ -119,6 +120,8 @@ pub struct UiState {
     pub progress_shown: Option<f32>,
     /// 上一帧的视图状态（用于检测「开始新扫描」并重置平滑器）。
     pub prev_view: Option<crate::app::ViewState>,
+    /// 自动更新：检查/下载/重启的界面状态。
+    pub update: update::UpdateState,
 }
 
 impl Default for UiState {
@@ -158,6 +161,7 @@ impl Default for UiState {
             progress_anim: crate::ui::progress::ProgressAnim::default(),
             progress_shown: None,
             prev_view: None,
+            update: update::UpdateState::default(),
         }
     }
 }
@@ -1525,6 +1529,20 @@ impl eframe::App for SpaceLensApp {
         // 右键菜单 / 导出下拉（前景层）。
         menu::show(self, ctx);
         self.draw_toast(ctx);
+
+        // 自动更新：后台结果轮询 + 启动时的静默检查 + 对话框（最上层）。
+        // 说明：`maybe_auto_check` 只在首帧尝试一次；24h 节流与开关在函数内部判定。
+        update::maybe_auto_check(self, ctx);
+        {
+            let SpaceLensApp { state, ui } = self;
+            if ui.update.poll(state) {
+                ctx.request_repaint();
+            }
+        }
+        update::dialog(self, ctx);
+        if self.ui.update.busy() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+        }
 
         // 菜单/提示仍在显示时继续按帧重绘（悬停高亮需要）。
         if self.ui.menu.any_open() {

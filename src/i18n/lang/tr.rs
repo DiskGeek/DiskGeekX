@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "Açık",
         Key::ThemeDark => "Koyu",
         Key::ThemeSwitched => "Tema {theme} olarak değiştirildi",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "Yazılım güncellemesi",
+        Key::CheckForUpdates => "Güncellemeleri denetle",
+        Key::UpdateChecking => "Güncellemeler denetleniyor…",
+        Key::UpdateAvailable => "{version} sürümü mevcut",
+        Key::UpdateUpToDate => "Güncelsiniz ({version})",
+        Key::UpdateDownload => "Güncellemeyi indir",
+        Key::UpdateDownloading => "İndiriliyor…",
+        Key::UpdateReady => "{version} güncellemesi hazır",
+        Key::UpdateRestart => "Yeniden başlat ve güncelle",
+        Key::UpdateLater => "Daha sonra",
+        Key::UpdateSkipVersion => "Bu sürümü atla",
+        Key::UpdateAutoCheck => "Başlangıçta güncellemeleri denetle",
+        Key::UpdateFailed => "Güncelleme başarısız: {e}",
+        Key::UpdateNoWrite => "Program klasörüne yazılamıyor: {path}",
+        Key::UpdateNotes => "Sürüm notları",
+        Key::UpdateCurrent => "Geçerli sürüm {version}",
+        Key::UpdateManualDownload => "Elle indir",
     }
 }

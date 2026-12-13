@@ -203,6 +203,33 @@ pub struct Settings {
     pub excluded_paths: Vec<String>,
     /// 主题偏好（浅色/深色/跟随系统）。
     pub theme: ThemePref,
+    /// 自动更新偏好（v0.6.0 新增；旧配置缺字段时取默认值）。
+    pub update: UpdatePrefs,
+}
+
+/// 自动更新偏好。
+///
+/// 只保存"用户态度"，不保存下载进度：下载中的文件由
+/// `%LOCALAPPDATA%\DiskGeekX\updates` 里的文件本身表达，进程重启后重新识别即可。
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct UpdatePrefs {
+    /// 启动后自动检查更新（默认开启）。
+    pub auto_check: bool,
+    /// 上次成功检查的时间（Unix 秒；0 = 从未检查）。用于 24h 节流。
+    pub last_check_unix: u64,
+    /// 用户选择「跳过此版本」的版本文本。
+    pub skipped_version: Option<String>,
+}
+
+impl Default for UpdatePrefs {
+    fn default() -> Self {
+        Self {
+            auto_check: true,
+            last_check_unix: 0,
+            skipped_version: None,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -212,6 +239,7 @@ impl Default for Settings {
             default_mode: ScanMode::Auto,
             excluded_paths: Vec::new(),
             theme: ThemePref::Auto,
+            update: UpdatePrefs::default(),
         }
     }
 }
@@ -396,6 +424,24 @@ mod tests {
         assert_eq!(s.excluded_paths, vec!["D:\\x".to_string()]);
     }
 
+    /// 旧版 `settings.json`（没有 `update` 字段）必须能读，并按"自动检查开启"处理。
+    #[test]
+    fn old_settings_json_without_update_defaults_to_auto_check_on() {
+        let old = r#"{"unit":"Mb","default_mode":"Directory","excluded_paths":[]}"#;
+        let s = Settings::parse_or_default(old);
+        assert!(s.update.auto_check, "缺字段时默认开启自动检查");
+        assert_eq!(s.update.last_check_unix, 0);
+        assert!(s.update.skipped_version.is_none());
+    }
+
+    /// 更新偏好写脏值（类型不符）时整份设置回退默认——与既有字段同一容错口径。
+    #[test]
+    fn dirty_update_block_falls_back_to_defaults() {
+        let dirty = r#"{"unit":"Gb","update":{"auto_check":"yes"}}"#;
+        let s = Settings::parse_or_default(dirty);
+        assert_eq!(s, Settings::default(), "类型不符应回退整份默认值");
+    }
+
     #[test]
     fn settings_roundtrip_through_json() {
         let s = Settings {
@@ -403,10 +449,16 @@ mod tests {
             default_mode: ScanMode::Directory,
             excluded_paths: vec!["C:\\Windows\\Temp".into(), "D:\\缓存".into()],
             theme: ThemePref::Dark,
+            update: UpdatePrefs {
+                auto_check: false,
+                last_check_unix: 1_700_000_000,
+                skipped_version: Some("0.6.0".into()),
+            },
         };
         let json = serde_json::to_string_pretty(&s).expect("序列化设置");
         assert!(json.contains("\"unit\": \"Mb\""), "单位枚举以字符串保存：{json}");
         assert!(json.contains("\"theme\": \"dark\""), "主题枚举以字符串保存：{json}");
+        assert!(json.contains("\"update\""), "更新偏好应写入配置：{json}");
         let back = Settings::parse_or_default(&json);
         assert_eq!(back, s);
     }

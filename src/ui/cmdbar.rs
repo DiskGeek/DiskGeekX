@@ -54,7 +54,7 @@ fn cmdbar(app: &mut SpaceLensApp, ui: &mut egui::Ui, rect: Rect) {
     let scanning = app.state.view == ViewState::Scanning;
     let has_result = app.state.view == ViewState::Result;
 
-    // 右侧先定位：搜索框 240px + 主题开关 32px + Treemap 开关 32px。
+    // 右侧先定位：搜索框 240px + 更新 32px + 主题开关 32px + Treemap 开关 32px。
     let tm_rect = Rect::from_min_size(
         egui::pos2(rect.right() - PAD_X - 32.0, cy - COMBO_H / 2.0),
         Vec2::new(32.0, COMBO_H),
@@ -63,8 +63,12 @@ fn cmdbar(app: &mut SpaceLensApp, ui: &mut egui::Ui, rect: Rect) {
         egui::pos2(tm_rect.left() - GAP - 32.0, cy - COMBO_H / 2.0),
         Vec2::new(32.0, COMBO_H),
     );
+    let update_rect = Rect::from_min_size(
+        egui::pos2(theme_rect.left() - GAP - 32.0, cy - COMBO_H / 2.0),
+        Vec2::new(32.0, COMBO_H),
+    );
     let search_rect = Rect::from_min_size(
-        egui::pos2(theme_rect.left() - GAP - SEARCH_W, cy - COMBO_H / 2.0),
+        egui::pos2(update_rect.left() - GAP - SEARCH_W, cy - COMBO_H / 2.0),
         Vec2::new(SEARCH_W, COMBO_H),
     );
 
@@ -189,13 +193,20 @@ fn cmdbar(app: &mut SpaceLensApp, ui: &mut egui::Ui, rect: Rect) {
 
     // 展开级别下拉（1 级 → 2 级 → 全部 → 全部折叠）
     x += GAP;
-    let _ = combo(app, ui, x, cy, ComboId::Expand);
+    x = combo(app, ui, x, cy, ComboId::Expand);
 
-    // 搜索框
-    search_box(app, ui, search_rect);
+    // 右侧按钮组锚定窗口右边。窄窗口 + 长文案（德语/俄语）时，搜索框会压到左侧控件上；
+    // 宁可暂时不画搜索框，也不要两段文字叠在一起。
+    let right_overlaps_left = x + GAP > search_rect.left();
+    if !right_overlaps_left {
+        search_box(app, ui, search_rect);
+    }
 
     // 主题开关（跟随系统 → 浅色 → 深色 循环）
     theme_toggle(app, ui, theme_rect);
+
+    // 检查更新（有更新时亮角标）
+    crate::ui::update::button(app, ui, update_rect);
 
     // Treemap 开关
     treemap_toggle(app, ui, tm_rect);

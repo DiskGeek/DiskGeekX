@@ -151,9 +151,41 @@ pub fn refresh(p: &Painter, rect: Rect, color: Color32) {
     ));
 }
 
-/// 搜索放大镜。
-pub fn search(p: &Painter, rect: Rect, color: Color32) {
+/// 更新（向下箭头 + 托盘）：16×16 viewBox。
+///
+/// 只表示"有新版本/检查更新"，不表示"下载完成"——状态差异由角标颜色表达。
+pub fn update(p: &Painter, rect: Rect, color: Color32) {
     let s = rect.width() / 16.0;
+    let stroke = Stroke::new(1.5 * s, color);
+    // 竖线 + 箭头
+    p.line_segment(
+        [
+            egui::pos2(rect.left() + 8.0 * s, rect.top() + 2.5 * s),
+            egui::pos2(rect.left() + 8.0 * s, rect.top() + 9.0 * s),
+        ],
+        stroke,
+    );
+    p.add(lines(
+        rect,
+        16.0,
+        &[(5.2, 6.4), (8.0, 9.2), (10.8, 6.4)],
+        1.5,
+        color,
+        false,
+    ));
+    // 托盘
+    p.add(lines(
+        rect,
+        16.0,
+        &[(3.5, 11.0), (3.5, 13.5), (12.5, 13.5), (12.5, 11.0)],
+        1.5,
+        color,
+        false,
+    ));
+}
+
+/// 搜索放大镜。
+pub fn search(p: &Painter, rect: Rect, color: Color32) {    let s = rect.width() / 16.0;
     p.circle_stroke(
         egui::pos2(rect.left() + 7.0 * s, rect.top() + 7.0 * s),
         4.2 * s,

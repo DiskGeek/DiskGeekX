@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "Claro",
         Key::ThemeDark => "Escuro",
         Key::ThemeSwitched => "Tema alterado para {theme}",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "Atualização de software",
+        Key::CheckForUpdates => "Verificar atualizações",
+        Key::UpdateChecking => "A verificar atualizações…",
+        Key::UpdateAvailable => "A versão {version} está disponível",
+        Key::UpdateUpToDate => "Está atualizado ({version})",
+        Key::UpdateDownload => "Transferir atualização",
+        Key::UpdateDownloading => "A transferir…",
+        Key::UpdateReady => "Atualização {version} pronta",
+        Key::UpdateRestart => "Reiniciar e atualizar",
+        Key::UpdateLater => "Mais tarde",
+        Key::UpdateSkipVersion => "Ignorar esta versão",
+        Key::UpdateAutoCheck => "Verificar atualizações ao iniciar",
+        Key::UpdateFailed => "Falha na atualização: {e}",
+        Key::UpdateNoWrite => "Não é possível escrever na pasta do programa: {path}",
+        Key::UpdateNotes => "Notas de versão",
+        Key::UpdateCurrent => "Versão atual {version}",
+        Key::UpdateManualDownload => "Transferir manualmente",
     }
 }

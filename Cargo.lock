@@ -1929,7 +1929,7 @@ dependencies = [
 
 [[package]]
 name = "spacelens"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "crossbeam-channel",
  "eframe",

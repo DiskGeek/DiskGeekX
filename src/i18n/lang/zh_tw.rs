@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "淺色",
         Key::ThemeDark => "深色",
         Key::ThemeSwitched => "已切換到{theme}",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "軟體更新",
+        Key::CheckForUpdates => "檢查更新",
+        Key::UpdateChecking => "正在檢查更新…",
+        Key::UpdateAvailable => "發現新版本 {version}",
+        Key::UpdateUpToDate => "已是最新版本（{version}）",
+        Key::UpdateDownload => "下載更新",
+        Key::UpdateDownloading => "正在下載…",
+        Key::UpdateReady => "更新已就緒：{version}",
+        Key::UpdateRestart => "重新啟動並更新",
+        Key::UpdateLater => "稍後",
+        Key::UpdateSkipVersion => "略過此版本",
+        Key::UpdateAutoCheck => "啟動時自動檢查更新",
+        Key::UpdateFailed => "更新失敗：{e}",
+        Key::UpdateNoWrite => "程式目錄不可寫入：{path}",
+        Key::UpdateNotes => "版本資訊",
+        Key::UpdateCurrent => "目前版本 {version}",
+        Key::UpdateManualDownload => "手動下載",
     }
 }

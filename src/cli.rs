@@ -6,6 +6,7 @@
 //! DiskGeekX.exe --scan <TARGET> --out <OUT.csv>    # 等价长选项
 //! DiskGeekX.exe --scan <T> --csv <OUT.csv>         # 兼容旧写法（8 列 CSV）
 //! DiskGeekX.exe --print-contract <OUT.json>        # 只输出自描述契约，不扫描
+//! DiskGeekX.exe --check-update <OUT.json>          # 检查更新（写 JSON，不启动 GUI）
 //! ```
 //!
 //! 退出码：`0` 成功；`1` 运行期错误；`2` 参数错误；`3` 被取消。
@@ -480,6 +481,17 @@ pub fn maybe_run_cli() -> Option<i32> {
         return None;
     }
 
+    // 内部更新器模式：由主进程复制自身后以 `--apply-update ...` 启动。
+    // 必须先于常规解析——它不接受 target/输出，且绝不能落到 GUI 分支。
+    if args[0] == crate::update::apply::APPLY_FLAG {
+        return Some(crate::update::apply::run_apply(&args));
+    }
+
+    // 更新检查：服务脚本与发版验收，结果写文件（GUI 子系统没有 stdout）。
+    if args[0] == "--check-update" {
+        return Some(run_check_update(&args[1..]));
+    }
+
     let parsed = match parse_args(args) {
         Ok(Some(p)) => p,
         Ok(None) => return None,
@@ -514,12 +526,115 @@ fn cli_error_path() -> std::path::PathBuf {
     std::env::temp_dir().join("spacelens-cli-error.txt")
 }
 
+/// `--check-update <OUT.json>` 的结果。
+///
+/// 这是**只读查询**：不上传任何标识，不改设置、不下下载、不替换程序。
+/// `status` 取值：`up_to_date` / `update_available` / `error`。
+#[derive(Debug, serde::Serialize)]
+pub struct CheckReport {
+    pub schema: &'static str,
+    pub current_version: String,
+    pub status: String,
+    pub latest_version: Option<String>,
+    pub mandatory: bool,
+    pub size: Option<u64>,
+    pub sha256: Option<String>,
+    pub url: Option<String>,
+    pub notes_url: Option<String>,
+    pub published_at: Option<String>,
+    pub error: Option<String>,
+    pub checked_at: u64,
+}
+
+/// 根据检查结果构造报告（纯函数，便于单测）。
+pub fn build_check_report(result: Result<crate::update::Release, crate::update::UpdateError>) -> CheckReport {
+    let current = crate::update::current_version();
+    let checked_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let base = CheckReport {
+        schema: crate::update::CHECK_SCHEMA,
+        current_version: current.to_string(),
+        status: "error".to_string(),
+        latest_version: None,
+        mandatory: false,
+        size: None,
+        sha256: None,
+        url: None,
+        notes_url: None,
+        published_at: None,
+        error: None,
+        checked_at,
+    };
+
+    match result {
+        Ok(release) => CheckReport {
+            status: if release.is_newer_than(current) {
+                "update_available".to_string()
+            } else {
+                "up_to_date".to_string()
+            },
+            latest_version: Some(release.version_text.clone()),
+            mandatory: release.mandatory,
+            size: Some(release.size),
+            sha256: Some(release.sha256.clone()),
+            url: Some(release.url.clone()),
+            notes_url: release.notes_url.clone(),
+            published_at: release.published_at.clone(),
+            ..base
+        },
+        Err(e) => CheckReport {
+            error: Some(e.to_string()),
+            ..base
+        },
+    }
+}
+
+/// `--check-update <OUT.json>`：检查更新并写报告。
+///
+/// 退出码：`0` 已是最新或可更新（查询本身成功）；`1` 网络/清单/写盘错误；`2` 参数错误。
+fn run_check_update(args: &[String]) -> i32 {
+    if args.len() != 1 {
+        let _ = write_err("--check-update 需要一个输出路径：--check-update <OUT.json>");
+        return 2;
+    }
+    let path = PathBuf::from(&args[0]);
+    let report = build_check_report(crate::update::check::fetch_release());
+    let is_error = report.status == "error";
+    let body = match serde_json::to_vec_pretty(&report) {
+        Ok(mut bytes) => {
+            bytes.push(b'\n');
+            bytes
+        }
+        Err(e) => {
+            let _ = write_err(&format!("序列化更新报告失败：{e}"));
+            return 1;
+        }
+    };
+    if let Some(dir) = path.parent() {
+        if !dir.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+    }
+    if let Err(e) = crate::report::write_atomic(&path, &body) {
+        let _ = write_err(&format!("写入更新报告失败：{e}"));
+        return 1;
+    }
+    if is_error {
+        1
+    } else {
+        0
+    }
+}
+
 /// 把错误与用法一起写盘：第一行原因，第二行用法示例，第三行文件路径。
 fn write_err(msg: &str) -> std::io::Result<()> {
     let path = cli_error_path();
     let body = format!(
         "{msg}\n\
          usage: DiskGeekX.exe <TARGET> <OUT.csv> | --scan <TARGET> --out <OUT.csv> [--mode mft|dir|auto] [--report <r.json>] [--top N]\n\
+                DiskGeekX.exe --check-update <OUT.json>\n\
          see: {}\n",
         path.display()
     );
@@ -928,5 +1043,47 @@ mod tests {
     fn csv_option_requires_a_path_legacy_name_kept() {
         // 名字保持旧测试的意图：--csv 缺值必须报错
         assert!(parse_args(args(&["--scan", "C:\\", "--out"])).is_err());
+    }
+
+    // ---------- 更新检查报告 ----------
+
+    fn sample_release(version: &str) -> crate::update::Release {
+        crate::update::Release {
+            version: crate::update::Version::parse(version).unwrap(),
+            version_text: version.to_string(),
+            url: "https://github.com/o/r/releases/download/v/x.exe".into(),
+            size: 123,
+            sha256: "00".repeat(32),
+            notes_url: Some("https://github.com/o/r/releases/tag/v".into()),
+            published_at: Some("2026-12-20T00:00:00Z".into()),
+            mandatory: false,
+        }
+    }
+
+    #[test]
+    fn check_report_marks_newer_version_available() {
+        let r = build_check_report(Ok(sample_release("99.0.0")));
+        assert_eq!(r.status, "update_available");
+        assert_eq!(r.current_version, env!("CARGO_PKG_VERSION"));
+        assert_eq!(r.latest_version.as_deref(), Some("99.0.0"));
+        assert!(r.error.is_none());
+        assert_eq!(r.schema, "spacelens.update-check/1");
+    }
+
+    #[test]
+    fn check_report_marks_same_or_older_as_up_to_date() {
+        let current = env!("CARGO_PKG_VERSION");
+        let r = build_check_report(Ok(sample_release(current)));
+        assert_eq!(r.status, "up_to_date", "同版本不应提示更新");
+        let r = build_check_report(Ok(sample_release("0.0.1")));
+        assert_eq!(r.status, "up_to_date", "旧版本不应提示更新");
+    }
+
+    #[test]
+    fn check_report_surfaces_errors_without_panicking() {
+        let r = build_check_report(Err(crate::update::UpdateError::NotConfigured));
+        assert_eq!(r.status, "error");
+        assert!(r.error.is_some());
+        assert!(r.latest_version.is_none());
     }
 }

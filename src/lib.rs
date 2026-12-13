@@ -18,3 +18,4 @@ pub mod report;
 pub mod scan;
 pub mod settings;
 pub mod ui;
+pub mod update;

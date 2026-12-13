@@ -127,5 +127,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "Licht",
         Key::ThemeDark => "Donker",
         Key::ThemeSwitched => "Thema gewijzigd naar {theme}",
+        // ---------- 自動更新 ----------
+        Key::UpdateTitle => "Software-update",
+        Key::CheckForUpdates => "Controleren op updates",
+        Key::UpdateChecking => "Bezig met controleren op updates…",
+        Key::UpdateAvailable => "Versie {version} is beschikbaar",
+        Key::UpdateUpToDate => "U bent up-to-date ({version})",
+        Key::UpdateDownload => "Update downloaden",
+        Key::UpdateDownloading => "Bezig met downloaden…",
+        Key::UpdateReady => "Update {version} is klaar",
+        Key::UpdateRestart => "Herstarten en bijwerken",
+        Key::UpdateLater => "Later",
+        Key::UpdateSkipVersion => "Deze versie overslaan",
+        Key::UpdateAutoCheck => "Bij opstarten controleren op updates",
+        Key::UpdateFailed => "Update mislukt: {e}",
+        Key::UpdateNoWrite => "Kan niet schrijven naar de programmamap: {path}",
+        Key::UpdateNotes => "Releaseopmerkingen",
+        Key::UpdateCurrent => "Huidige versie {version}",
+        Key::UpdateManualDownload => "Handmatig downloaden",
     }
 }

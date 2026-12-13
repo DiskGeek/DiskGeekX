@@ -36,6 +36,7 @@ DiskGeekX.exe <TARGET> <OUT.csv> [--top N] [--report R.json] [--mode mft|dir|aut
 DiskGeekX.exe --scan <TARGET> --out <OUT.csv>     # 等价
 DiskGeekX.exe --scan <T> --csv <OUT.csv>          # 旧版 8 列
 DiskGeekX.exe --print-contract <OUT.json>         # 只导出契约
+DiskGeekX.exe --check-update <OUT.json>           # 检查更新（不扫描、不弹窗）
 ```
 
 | 项 | 说明 |
@@ -167,6 +168,7 @@ $top | Format-Table @{n='GB';e={[math]::Round([int64]$_.size/1GB,2)}},reclaim_cl
 
 | 版本 | 能力 |
 |---|---|
+| 0.6.0 | 自动更新：启动后台检查（24h 节流）+ 命令条手动检查，清单 `spacelens.update/1`，WinHTTP 下载 + SHA-256 校验，重启时就地替换单文件 EXE 并保留 `.old` 回滚；新增 `--check-update <OUT.json>`（`spacelens.update-check/1`） |
 | 0.4.3 | 树图改用新配色；0.4.2 起 EXE 带应用图标（文件图标 + 窗口/任务栏图标）；0.4.0 起 15 种界面语言（跟随系统，默认英文）、单 EXE 便携模式（`DiskGeekX.portable` 标记文件） |
 | 0.3.2 | 产品名再改为 **Disk Geek X**：窗口标题 `Disk Geek X (0.3.2)`、产物 **DiskGeekX.exe**、导出名前缀 `DiskGeekX_`。改名只需改 `src/brand.rs` + `build.rs` 两处字面量（有漂移守卫单测） |
 | 0.3.1 | 产品改名 **Disk GX**：窗口标题带版本号 `Disk GX (0.3.1)`、产物 **DiskGX.exe**、EXE 属性产品名 `Disk GX`、导出名前缀 `DiskGX_`。**内部标识不变**：crate/lib 名 `spacelens`、schema `spacelens.*`、设置目录 `%APPDATA%\\SpaceLens`、环境变量 `SPACELENS_*`、`%TEMP%\\spacelens-cli-error.txt` |

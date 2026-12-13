@@ -145,5 +145,23 @@ pub fn t(k: Key) -> &'static str {
         Key::ThemeLight => "浅色",
         Key::ThemeDark => "深色",
         Key::ThemeSwitched => "已切换到{theme}",
+        // ---------- 自动更新 ----------
+        Key::UpdateTitle => "软件更新",
+        Key::CheckForUpdates => "检查更新",
+        Key::UpdateChecking => "正在检查更新…",
+        Key::UpdateAvailable => "发现新版本 {version}",
+        Key::UpdateUpToDate => "已是最新版本（{version}）",
+        Key::UpdateDownload => "下载更新",
+        Key::UpdateDownloading => "正在下载…",
+        Key::UpdateReady => "更新已就绪：{version}",
+        Key::UpdateRestart => "重启并更新",
+        Key::UpdateLater => "稍后",
+        Key::UpdateSkipVersion => "跳过此版本",
+        Key::UpdateAutoCheck => "启动时自动检查更新",
+        Key::UpdateFailed => "更新失败：{e}",
+        Key::UpdateNoWrite => "程序目录不可写：{path}",
+        Key::UpdateNotes => "发布说明",
+        Key::UpdateCurrent => "当前版本 {version}",
+        Key::UpdateManualDownload => "手动下载",
     }
 }
