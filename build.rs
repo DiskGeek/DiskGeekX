@@ -64,14 +64,15 @@ fn main() {
     // VERSIONINFO 的二进制四元组用 `0,2,1,0`（第四段无信息时补 0）。
     let quad = format!("{},{},{},{}", nums[0], nums[1], nums[2], nums[3]);
 
-    // FileDescription 是给用户看的「属性 → 详细信息」文案，固定为中文产品定位；
-    // `CARGO_PKG_DESCRIPTION` 是面向开发者的英文技术描述，不适合直接展示。
+    // FileDescription 是给用户看的「属性 → 详细信息」文案。
+    // 产品面向国际用户：**英文为默认**，中文说明放在次要的 `Comments` 字段，
+    // 这样在任何系统语言下「说明」都先显示英文，中文仍可见但不抢占主字段。
     //
     // 产品名（v0.3.2 起）：`Disk Geek X`。此处是 build 脚本，**无法** `use spacelens::brand`
     // （build script 与被编译的 crate 是两次独立编译），所以这里是第二处字面量。
     // 为防止两处漂移，`src/brand.rs` 里有一条单测用 `include_str!("../build.rs")`
     // 断言本文件含相同的产品名与 EXE 名——改名时若漏改这里，测试会直接失败。
-    let file_description = "Disk Geek X — NTFS 磁盘空间分析器".to_string();
+    let file_description = "Disk Geek X - NTFS disk usage analyzer".to_string();
     let product_name = "Disk Geek X".to_string();
     // OriginalFilename 用产物真名（与 Cargo.toml 的 [[bin]] name 一致）。
     let original_filename = "DiskGeekX.exe".to_string();
@@ -81,7 +82,8 @@ fn main() {
     } else {
         format!("{license} License")
     };
-    let comments = String::new();
+    // 次要说明（中文）：不覆盖英文主字段，只在 Comments 里保留中文定位。
+    let comments = "Disk Geek X — NTFS 磁盘空间分析器".to_string();
 
     // EXE 图标：`assets/DiskGeekX.ico`（含 16~256px 共 7 档，32bpp）。
     // 缺失时跳过 ICON 资源并告警，不让构建失败——保持"可构建性优先"的既有降级策略。
