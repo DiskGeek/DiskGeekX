@@ -168,6 +168,7 @@ $top | Format-Table @{n='GB';e={[math]::Round([int64]$_.size/1GB,2)}},reclaim_cl
 
 | 版本 | 能力 |
 |---|---|
+| 0.6.2 | 授权调整为 PolyForm Noncommercial 1.0.0：个人/非商业免费，商业或组织使用需联系授权（`COMMERCIAL.md`）；EXE 的 `LegalCopyright` 同步为 2026 DiskGeek |
 | 0.6.1 | EXE 版本资源改为英文优先：`FileDescription` 为英文定位，中文说明放在 `Comments`（为国际分发统一说明语言）；功能与 0.6.0 相同 |
 | 0.6.0 | 自动更新：启动后台检查（24h 节流）+ 命令条手动检查，清单 `spacelens.update/1`，WinHTTP 下载 + SHA-256 校验，重启时就地替换单文件 EXE 并保留 `.old` 回滚；新增 `--check-update <OUT.json>`（`spacelens.update-check/1`） |
 | 0.4.3 | 树图改用新配色；0.4.2 起 EXE 带应用图标（文件图标 + 窗口/任务栏图标）；0.4.0 起 15 种界面语言（跟随系统，默认英文）、单 EXE 便携模式（`DiskGeekX.portable` 标记文件） |

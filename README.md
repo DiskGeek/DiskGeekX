@@ -6,6 +6,8 @@ A native Windows disk usage analyzer built with **Rust + egui**. It reads the NT
 
 **[Download the latest release](https://github.com/DiskGeek/DiskGeekX/releases/latest)** — a single `DiskGeekX.exe` (~5.2 MiB), no installer or runtime required.
 
+Free for personal and other noncommercial use. Commercial or organizational use requires a commercial license — see [COMMERCIAL.md](COMMERCIAL.md).
+
 > Internal identifiers keep the early codename `spacelens` (crate/lib name, `spacelens.*` schemas, `%APPDATA%\SpaceLens` settings directory, `SPACELENS_*` environment variables) so existing scripts and configurations survive the product rename.
 
 ---
@@ -133,4 +135,4 @@ cargo test
 
 ## License
 
-[MIT](LICENSE)
+Free for personal and other noncommercial use under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial or organizational use requires a separate commercial license — see [COMMERCIAL.md](COMMERCIAL.md) for what is covered and how to obtain one.

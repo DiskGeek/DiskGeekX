@@ -49,7 +49,6 @@ fn main() {
 
     let version = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".to_string());
     let pkg_name = env::var("CARGO_PKG_NAME").unwrap_or_else(|_| "spacelens".to_string());
-    let license = env::var("CARGO_PKG_LICENSE").unwrap_or_default();
 
     let out_dir = match env::var("OUT_DIR") {
         Ok(d) => PathBuf::from(d),
@@ -77,11 +76,10 @@ fn main() {
     // OriginalFilename 用产物真名（与 Cargo.toml 的 [[bin]] name 一致）。
     let original_filename = "DiskGeekX.exe".to_string();
     let internal_name = pkg_name.clone();
-    let legal_copyright = if license.is_empty() {
-        "MIT License".to_string()
-    } else {
-        format!("{license} License")
-    };
+    // 版权字段写死产品与许可证名：`CARGO_PKG_LICENSE` 现在是 SPDX 的
+    // `LicenseRef-...`（给机器读），直接拼进入口文案会很难看。
+    let legal_copyright =
+        "Copyright (c) 2026 DiskGeek. PolyForm Noncommercial 1.0.0".to_string();
     // 次要说明（中文）：不覆盖英文主字段，只在 Comments 里保留中文定位。
     let comments = "Disk Geek X — NTFS 磁盘空间分析器".to_string();
 
