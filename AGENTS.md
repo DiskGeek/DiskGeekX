@@ -10,6 +10,8 @@ schema：契约 `spacelens.contract/1`｜报告 `spacelens.agent-report/1`｜CSV
 
 **GitHub Release 说明固定中英双语：英文在前（默认主版本），中文在后，用 `---` 分隔。以后每次发版都必须遵守。**
 
+**GUI 子窗口规范：应用内所有 `egui::Window` 必须支持标题栏拖动（显式 `.movable(true)`），禁止使用 anchor 定位；初始位置用 `ui::centered_window_pos()` 计算。单测 `all_child_windows_are_movable_and_not_anchored` 会扫描源码兜底。**
+
 ## 1. 怎么调（GUI 子系统，没有 stdout）
 
 PowerShell 的 `&` **不等待**（0.02 s 即返回）。必须用 `cmd /c` 或 `Start-Process -Wait`：
@@ -173,6 +175,7 @@ CLI 不提供：删除、回收站、清理执行；清理建议文案（只给�
 
 | 版本 | 能力 |
 |---|---|
+| 0.8.4 | 设置窗口与检查更新窗口支持拖拽标题栏移动；新增子窗口必须可拖动的源码守卫与规范 |
 | 0.8.3 | 浅色主题下 Treemap 画布、面包屑栏与空态文字改用浅色（深色主题不变）；删除、设置、标题等与 0.8.2 相同 |
 | 0.8.2 | 窗口标题去掉版本号，只显示 `Disk Geek X`；版本号继续在「设置 → 关于」展示。GitHub Release 说明改为中英双语、英文在前 |
 | 0.8.1 | 删除到回收站成功后只从当前结果树移除对应节点并重算汇总，**不再自动重扫**；只有用户主动「重新扫描」/F5 才扫描。原生 Shell 菜单也不再自动重扫 |

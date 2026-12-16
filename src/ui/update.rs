@@ -15,7 +15,7 @@
 
 use std::path::PathBuf;
 
-use egui::{Align2, Rect, Rounding, Vec2};
+use egui::{Rect, Rounding, Vec2};
 
 use crate::app::{AppState, ToastKind};
 use crate::i18n::{t, Key};
@@ -346,7 +346,9 @@ pub fn dialog(app: &mut SpaceLensApp, ctx: &egui::Context) {
         .id(egui::Id::new("spacelens-update-dialog"))
         .collapsible(false)
         .resizable(false)
-        .anchor(Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        .movable(true)
+        // 不要用 anchor 定位：它会把窗口钉死在屏幕中央，标题栏无法拖动。
+        .default_pos(crate::ui::centered_window_pos(ctx, egui::vec2(450.0, 270.0)))
         .default_width(430.0)
         .open(&mut open)
         .show(ctx, |ui_egui| {

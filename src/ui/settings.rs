@@ -8,7 +8,7 @@ use egui::{Align, Align2, Layout, Rect, RichText, Rounding, Sense, Vec2};
 
 use crate::i18n::{self, Key};
 use crate::settings::{LanguagePref, ThemePref};
-use crate::ui::{icons, theme, update::Phase, SpaceLensApp};
+use crate::ui::{centered_window_pos, icons, theme, update::Phase, SpaceLensApp};
 
 /// 设置窗口左侧列表的四个分区。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -94,7 +94,9 @@ pub fn dialog(app: &mut SpaceLensApp, ctx: &egui::Context) {
         .id(egui::Id::new("spacelens-settings-dialog"))
         .collapsible(false)
         .resizable(false)
-        .anchor(Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+        .movable(true)
+        // 不要用 anchor 定位：它会把窗口钉死在屏幕中央，标题栏无法拖动。
+        .default_pos(centered_window_pos(ctx, egui::vec2(640.0, 450.0)))
         .fixed_size(egui::vec2(640.0, 400.0))
         .open(&mut open)
         .show(ctx, |ui_egui| {

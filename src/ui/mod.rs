@@ -1669,6 +1669,23 @@ pub fn truncate_middle(text: &str, max_chars: usize) -> String {
     out
 }
 
+/// 计算应用内子窗口首次出现时的居中位置。
+///
+/// 子窗口必须使用 `Window::movable(true)` + 本函数定位；**不要用 anchor 定位**——
+/// anchor 会把窗口钉死在屏幕中央，标题栏随之失去拖动能力。
+pub fn centered_window_pos(ctx: &egui::Context, size: egui::Vec2) -> egui::Pos2 {
+    let screen = ctx.screen_rect();
+    let margin = 8.0;
+    let min_x = screen.left() + margin;
+    let min_y = screen.top() + margin;
+    let max_x = (screen.right() - margin - size.x).max(min_x);
+    let max_y = (screen.bottom() - margin - size.y).max(min_y);
+    egui::pos2(
+        (screen.center().x - size.x * 0.5).clamp(min_x, max_x),
+        (screen.center().y - size.y * 0.5).clamp(min_y, max_y),
+    )
+}
+
 impl eframe::App for SpaceLensApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // 首帧装一次钩子：把"点击标题栏图标"改为返回首页（幂等，失败也不影响其它功能）。
@@ -2516,5 +2533,41 @@ mod tests {
 
         assert_eq!(app.state.tree.as_ref().unwrap().entries.len(), before);
         assert!(!app.state.is_scanning());
+    }
+
+    /// 以后新增的子窗口也必须能拖标题栏：禁止 anchor，必须显式 movable(true)。
+    #[test]
+    fn all_child_windows_are_movable_and_not_anchored() {
+        fn walk(dir: &std::path::Path, window_marker: &str, anchor_marker: &str) {
+            for entry in std::fs::read_dir(dir).expect("读取源码目录") {
+                let path = entry.expect("目录项").path();
+                if path.is_dir() {
+                    walk(&path, window_marker, anchor_marker);
+                    continue;
+                }
+                if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+                    continue;
+                }
+                let src = std::fs::read_to_string(&path).expect("读取源码");
+                if !src.contains(window_marker) {
+                    continue;
+                }
+                assert!(
+                    src.contains(".movable(true)"),
+                    "{} 创建了 egui 子窗口，但没有显式 `.movable(true)`",
+                    path.display()
+                );
+                assert!(
+                    !src.contains(anchor_marker),
+                    "{} 使用了 anchor 定位；子窗口标题栏会无法拖动",
+                    path.display()
+                );
+            }
+        }
+        walk(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            concat!("egui::Window", "::new"),
+            concat!(".an", "chor("),
+        );
     }
 }
