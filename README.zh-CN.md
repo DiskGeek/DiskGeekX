@@ -6,7 +6,7 @@
 
 **[下载最新版本](https://github.com/DiskGeek/DiskGeekX/releases/latest)** — 单文件 `DiskGeekX.exe`（约 5.2 MiB），无需安装、无需运行库。
 
-个人及非商业用途免费；商业或组织使用需获得商业授权，见[商业授权说明](COMMERCIAL.md)。
+个人及非商业用途免费；商业或组织使用需获得商业授权：联系 **diskgeekx@gmail.com**，或见[商业授权说明](COMMERCIAL.md)。
 
 > 内部标识仍沿用早期代号 `spacelens`（crate/lib 名、schema `spacelens.*`、设置目录 `%APPDATA%\SpaceLens`、环境变量 `SPACELENS_*`），
 > 这样既有的脚本与配置不会因产品改名而失效。
@@ -136,4 +136,4 @@ cargo test
 
 ## 许可
 
-个人及非商业用途依据 [PolyForm Noncommercial 1.0.0](LICENSE) 免费使用。商业或组织使用需单独的商业授权，覆盖范围与申请方式见[商业授权说明](COMMERCIAL.md)。
+个人及非商业用途依据 [PolyForm Noncommercial 1.0.0](LICENSE) 免费使用。商业或组织使用需单独的商业授权：联系 **diskgeekx@gmail.com**，覆盖范围与申请方式见[商业授权说明](COMMERCIAL.md)。

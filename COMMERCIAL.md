@@ -30,9 +30,10 @@ license before production use.
 
 ## How to obtain a commercial license
 
-Open an issue titled **"Commercial license"** at
-<https://github.com/DiskGeek/DiskGeekX/issues> or contact the maintainer
-[@DiskGeek](https://github.com/DiskGeek) on GitHub. Please include:
+Email **diskgeekx@gmail.com** (preferred) or open an issue titled
+**"Commercial license"** at <https://github.com/DiskGeek/DiskGeekX/issues>.
+You can also reach the maintainer [@DiskGeek](https://github.com/DiskGeek) on
+GitHub. Please include:
 
 - your company or organization;
 - the intended use (internal tool, product integration, redistribution, ...);
@@ -77,8 +78,9 @@ Disk Geek X 依据 [PolyForm Noncommercial 1.0.0](LICENSE) **对个人及非商�
 
 ## 如何申请
 
-在 <https://github.com/DiskGeek/DiskGeekX/issues> 提交标题为 **“Commercial license”**
-的 issue，或在 GitHub 联系维护者 [@DiskGeek](https://github.com/DiskGeek)。请说明：
+发送邮件至 **diskgeekx@gmail.com**（推荐），或在
+<https://github.com/DiskGeek/DiskGeekX/issues> 提交标题为 **“Commercial license”**
+的 issue，也可在 GitHub 联系维护者 [@DiskGeek](https://github.com/DiskGeek)。请说明：
 
 - 公司/组织名称；
 - 使用方式（内部工具、产品集成、再分发等）；
