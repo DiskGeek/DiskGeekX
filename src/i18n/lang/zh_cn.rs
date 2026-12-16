@@ -80,7 +80,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "删除已取消（部分项目未处理）",
         Key::NothingToDelete => "没有可删除的项目（目标不存在或已被移走）",
         Key::RootUndeletable => "根目录不可删除",
-        Key::MovedToRecycleBin => "已将 {n} 项移入回收站（可从回收站还原）；正在刷新结果…",
+        Key::MovedToRecycleBin => "已将 {n} 项移入回收站（可从回收站还原）；结果已更新。",
         // ---------- 状态栏 ----------
         Key::Ready => "就绪",
         Key::Scanning => "扫描中…",

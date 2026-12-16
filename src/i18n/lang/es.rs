@@ -71,7 +71,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Eliminación cancelada (algunos elementos no se procesaron)",
         Key::NothingToDelete => "No hay nada que eliminar (el destino no existe o se movió)",
         Key::RootUndeletable => "No se puede eliminar la raíz del análisis",
-        Key::MovedToRecycleBin => "Se movieron {n} elemento(s) a la Papelera de reciclaje (se pueden restaurar); actualizando resultados…",
+        Key::MovedToRecycleBin => "Se movieron {n} elemento(s) a la Papelera de reciclaje (se pueden restaurar); resultados actualizados.",
         Key::Ready => "Listo",
         Key::Scanning => "Analizando…",
         Key::ScanFailed => "Error de análisis",

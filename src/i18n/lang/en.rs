@@ -88,7 +88,7 @@ pub fn t(k: Key) -> &'static str {
         Key::NothingToDelete => "Nothing to delete (the target does not exist or has been moved)",
         Key::RootUndeletable => "The scan root cannot be deleted",
         Key::MovedToRecycleBin => {
-            "Moved {n} item(s) to the Recycle Bin (restorable); refreshing results…"
+            "Moved {n} item(s) to the Recycle Bin (restorable); the results view has been updated."
         }
         // ---------- 状态栏 ----------
         Key::Ready => "Ready",

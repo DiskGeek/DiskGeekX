@@ -72,7 +72,7 @@ pub fn t(k: Key) -> &'static str {
         Key::NothingToDelete => "沒有可刪除的項目（目標不存在或已被移走）",
         Key::RootUndeletable => "根目錄不可刪除",
         Key::MovedToRecycleBin => {
-            "已將 {n} 個項目移至資源回收筒（可從回收筒還原）；正在重新整理結果…"
+            "已將 {n} 個項目移至資源回收筒（可從回收筒還原）；結果已更新。"
         }
         Key::Ready => "就緒",
         Key::Scanning => "掃描中…",

@@ -71,7 +71,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Löschen abgebrochen (einige Elemente wurden nicht verarbeitet)",
         Key::NothingToDelete => "Nichts zu löschen (das Ziel existiert nicht oder wurde verschoben)",
         Key::RootUndeletable => "Das Stammverzeichnis kann nicht gelöscht werden",
-        Key::MovedToRecycleBin => "{n} Element(e) in den Papierkorb verschoben (wiederherstellbar); Ergebnisse werden aktualisiert…",
+        Key::MovedToRecycleBin => "{n} Element(e) in den Papierkorb verschoben (wiederherstellbar); Ergebnisse wurden aktualisiert.",
         Key::Ready => "Bereit",
         Key::Scanning => "Scannen…",
         Key::ScanFailed => "Scan fehlgeschlagen",

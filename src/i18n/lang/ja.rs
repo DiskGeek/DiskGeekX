@@ -69,7 +69,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "削除をキャンセルしました（一部の項目は処理されていません）",
         Key::NothingToDelete => "削除できる項目がありません（対象が存在しないか移動されています）",
         Key::RootUndeletable => "ルートは削除できません",
-        Key::MovedToRecycleBin => "{n} 個の項目をごみ箱に移動しました（ごみ箱から復元できます）。結果を更新しています…",
+        Key::MovedToRecycleBin => "{n} 個の項目をごみ箱に移動しました（ごみ箱から復元できます）。結果を更新しました。",
         Key::Ready => "準備完了",
         Key::Scanning => "スキャン中…",
         Key::ScanFailed => "スキャン失敗",

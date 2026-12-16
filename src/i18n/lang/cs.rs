@@ -69,7 +69,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Odstranění zrušeno (některé položky nebyly zpracovány)",
         Key::NothingToDelete => "Není co odstranit (cíl neexistuje nebo byl přesunut)",
         Key::RootUndeletable => "Kořen skenování nelze odstranit",
-        Key::MovedToRecycleBin => "{n} položek přesunuto do koše (lze obnovit); obnovování výsledků…",
+        Key::MovedToRecycleBin => "{n} položek přesunuto do koše (lze obnovit); výsledky aktualizovány.",
         Key::Ready => "Připraveno",
         Key::Scanning => "Skenování…",
         Key::ScanFailed => "Skenování se nezdařilo",

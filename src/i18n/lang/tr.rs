@@ -69,7 +69,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Silme iptal edildi (bazı öğeler işlenmedi)",
         Key::NothingToDelete => "Silinecek öğe yok (hedef yok veya taşınmış)",
         Key::RootUndeletable => "Tarama kökü silinemez",
-        Key::MovedToRecycleBin => "{n} öğe Geri Dönüşüm Kutusu'na taşındı (geri yüklenebilir); sonuçlar yenileniyor…",
+        Key::MovedToRecycleBin => "{n} öğe Geri Dönüşüm Kutusu'na taşındı (geri yüklenebilir); sonuçlar güncellendi.",
         Key::Ready => "Hazır",
         Key::Scanning => "Taranıyor…",
         Key::ScanFailed => "Tarama başarısız",

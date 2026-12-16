@@ -71,7 +71,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Suppression annulée (certains éléments n'ont pas été traités)",
         Key::NothingToDelete => "Rien à supprimer (la cible n'existe pas ou a été déplacée)",
         Key::RootUndeletable => "La racine d'analyse ne peut pas être supprimée",
-        Key::MovedToRecycleBin => "{n} élément(s) déplacé(s) vers la Corbeille (restaurables) ; actualisation des résultats…",
+        Key::MovedToRecycleBin => "{n} élément(s) déplacé(s) vers la Corbeille (restaurables) ; résultats mis à jour.",
         Key::Ready => "Prêt",
         Key::Scanning => "Analyse…",
         Key::ScanFailed => "Échec de l'analyse",

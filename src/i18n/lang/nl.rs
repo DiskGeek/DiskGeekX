@@ -69,7 +69,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Verwijderen geannuleerd (sommige items zijn niet verwerkt)",
         Key::NothingToDelete => "Niets te verwijderen (het doel bestaat niet of is verplaatst)",
         Key::RootUndeletable => "De scanhoofdmap kan niet worden verwijderd",
-        Key::MovedToRecycleBin => "{n} item(s) naar de prullenbak verplaatst (herstelbaar); resultaten vernieuwen…",
+        Key::MovedToRecycleBin => "{n} item(s) naar de prullenbak verplaatst (herstelbaar); resultaten bijgewerkt.",
         Key::Ready => "Gereed",
         Key::Scanning => "Scannen…",
         Key::ScanFailed => "Scannen mislukt",

@@ -71,7 +71,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Eliminação cancelada (alguns itens não foram processados)",
         Key::NothingToDelete => "Nada para eliminar (o destino não existe ou foi movido)",
         Key::RootUndeletable => "A raiz da análise não pode ser eliminada",
-        Key::MovedToRecycleBin => "{n} item(ns) movido(s) para a Reciclagem (recuperáveis); a atualizar resultados…",
+        Key::MovedToRecycleBin => "{n} item(ns) movido(s) para a Reciclagem (recuperáveis); resultados atualizados.",
         Key::Ready => "Pronto",
         Key::Scanning => "A examinar…",
         Key::ScanFailed => "Falha no exame",

@@ -69,7 +69,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Anulowano usuwanie (część elementów nie została przetworzona)",
         Key::NothingToDelete => "Nie ma nic do usunięcia (element nie istnieje lub został przeniesiony)",
         Key::RootUndeletable => "Nie można usunąć katalogu głównego skanowania",
-        Key::MovedToRecycleBin => "Przeniesiono {n} element(ów) do Kosza (można przywrócić); odświeżanie wyników…",
+        Key::MovedToRecycleBin => "Przeniesiono {n} element(ów) do Kosza (można przywrócić); wyniki zaktualizowane.",
         Key::Ready => "Gotowe",
         Key::Scanning => "Skanowanie…",
         Key::ScanFailed => "Skanowanie nie powiodło się",

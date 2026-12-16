@@ -71,7 +71,7 @@ pub fn t(k: Key) -> &'static str {
         Key::DeleteCancelled => "Eliminazione annullata (alcuni elementi non sono stati elaborati)",
         Key::NothingToDelete => "Nulla da eliminare (la destinazione non esiste o è stata spostata)",
         Key::RootUndeletable => "La radice della scansione non può essere eliminata",
-        Key::MovedToRecycleBin => "{n} elemento/i spostato/i nel Cestino (ripristinabile/i); aggiornamento dei risultati…",
+        Key::MovedToRecycleBin => "{n} elemento/i spostato/i nel Cestino (ripristinabile/i); risultati aggiornati.",
         Key::Ready => "Pronto",
         Key::Scanning => "Analisi in corso…",
         Key::ScanFailed => "Scansione non riuscita",

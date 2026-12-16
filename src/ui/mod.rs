@@ -28,7 +28,6 @@ pub mod update;
 pub mod winhook;
 
 use std::collections::{HashMap, HashSet};
-use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, Frame, Id, Layout, Rect, Rounding, Sense, Stroke, UiBuilder, Vec2};
 
@@ -127,10 +126,14 @@ pub struct UiState {
     pub settings_open: bool,
     /// 设置窗口当前分区（语言/主题/检查更新/关于）。
     pub settings_section: settings::Section,
-    /// 正在后台执行的「删除到回收站」结果通道。
-    delete_result: Option<crossbeam_channel::Receiver<crate::shell::DeleteResult>>,
-    /// 原生 Shell 命令改了文件系统后，延迟触发一次重扫的时刻。
-    pending_rescan_at: Option<Instant>,
+    /// 正在后台执行的「删除到回收站」：目标节点 id + 结果通道。
+    delete_result: Option<PendingDelete>,
+}
+
+/// 后台删除任务。用 `Entry.id`（不是下标）定位节点，避免等待期间树被重排/替换。
+struct PendingDelete {
+    id: u64,
+    rx: crossbeam_channel::Receiver<crate::shell::DeleteResult>,
 }
 
 impl Default for UiState {
@@ -174,7 +177,6 @@ impl Default for UiState {
             settings_open: false,
             settings_section: settings::Section::default(),
             delete_result: None,
-            pending_rescan_at: None,
         }
     }
 }
@@ -904,7 +906,10 @@ impl SpaceLensApp {
         }
     }
 
-    /// 删除到回收站：先弹原生确认（默认按钮为「否」），确认后后台执行并重扫。
+    /// 删除到回收站：先弹原生确认（默认按钮为「否」），确认后后台执行。
+    ///
+    /// 成功后**只从当前结果树移除对应节点并重算汇总**，不自动重扫；需要最新磁盘
+    /// 状态时由用户主动点「重新扫描」/F5。
     pub fn delete_entry(&mut self, ctx: &egui::Context, idx: u32) {
         if self.ui.delete_result.is_some() || self.state.view == ViewState::Scanning {
             return;
@@ -916,15 +921,15 @@ impl SpaceLensApp {
             );
             return;
         }
-        if self
+        let Some(id) = self
             .state
             .tree
             .as_ref()
             .and_then(|t| t.entries.get(idx as usize))
-            .is_none()
-        {
+            .map(|e| e.id)
+        else {
             return;
-        }
+        };
         let path = self.entry_path(idx);
         if path.is_empty()
             || crate::shell::validate_delete_path(std::path::Path::new(&path)).is_err()
@@ -945,7 +950,7 @@ impl SpaceLensApp {
             return;
         }
         match crate::shell::start_delete(path, ctx.clone()) {
-            Ok(rx) => self.ui.delete_result = Some(rx),
+            Ok(rx) => self.ui.delete_result = Some(PendingDelete { id, rx }),
             Err(e) => self.state.note(
                 crate::app::ToastKind::Error,
                 crate::tf!(
@@ -956,24 +961,25 @@ impl SpaceLensApp {
         }
     }
 
-    /// 后台删除结果：成功 → 提示并重扫；失败 → 原生错误码。
+    /// 后台删除结果：成功 → 从结果树移除该节点（不重扫）；失败 → 原生错误码。
     fn poll_delete_result(&mut self) {
-        let Some(rx) = &self.ui.delete_result else {
+        let Some(pending) = &self.ui.delete_result else {
             return;
         };
-        let result = match rx.try_recv() {
+        let result = match pending.rx.try_recv() {
             Ok(result) => result,
             Err(crossbeam_channel::TryRecvError::Empty) => return,
             Err(crossbeam_channel::TryRecvError::Disconnected) => Err(0),
         };
+        let id = pending.id;
         self.ui.delete_result = None;
         match result {
             Ok(crate::shell::DeleteOutcome::Deleted) => {
+                self.prune_entry_by_id(id);
                 self.state.note(
                     crate::app::ToastKind::Info,
                     crate::tf!(crate::i18n::Key::MovedToRecycleBin, n = 1),
                 );
-                self.rescan_current();
             }
             Ok(crate::shell::DeleteOutcome::Cancelled) => self.state.note(
                 crate::app::ToastKind::Info,
@@ -990,8 +996,40 @@ impl SpaceLensApp {
         }
     }
 
-    /// 打开该条目的原生 Windows 右键菜单；会改文件系统的命令执行后安排一次重扫。
+    /// 按稳定 id 从当前结果树移除一棵子树；命中根节点或树里已没有该 id 时不动。
+    fn prune_entry_by_id(&mut self, id: u64) -> bool {
+        let Some(tree) = self.state.tree.as_mut() else {
+            return false;
+        };
+        let Some(idx) = tree.entries.iter().position(|e| e.id == id) else {
+            return false;
+        };
+        if idx == 0 {
+            return false;
+        }
+        let stats = tree.prune_subtree(idx as u32);
+        if stats.is_empty() {
+            return false;
+        }
+        self.state.recompute_summary();
+        if self.ui.selected == Some(id) {
+            self.ui.selected = None;
+        }
+        self.ui.selection.remove(&id);
+        true
+    }
+
+    /// 打开该条目的原生 Windows 右键菜单。
+    ///
+    /// 不自动重扫：只有「删除」且命令返回时目标已消失时，才从结果树同步移除该节点。
+    /// 重命名/移动等命令可能异步完成，保持结果不动，等用户主动扫描。
     pub fn more_windows_commands(&mut self, idx: u32) {
+        let id = self
+            .state
+            .tree
+            .as_ref()
+            .and_then(|t| t.entries.get(idx as usize))
+            .map(|e| e.id);
         let path = self.entry_path(idx);
         if path.is_empty() {
             return;
@@ -999,9 +1037,13 @@ impl SpaceLensApp {
         let owner = crate::ui::winhook::our_hwnd() as usize;
         match crate::shell::show_shell_menu(owner, &path) {
             Ok(Some(verb)) => {
-                if crate::shell::verb_changes_filesystem(&verb) {
-                    // Shell 的部分命令（如删除大目录）内部是异步的，稍等再重扫。
-                    self.ui.pending_rescan_at = Some(Instant::now() + Duration::from_millis(900));
+                // 原生菜单的删除可能是异步的：只在路径确实已不存在时同步移除节点。
+                if verb.eq_ignore_ascii_case("delete") {
+                    if let Some(id) = id {
+                        if !std::path::Path::new(&path).exists() {
+                            self.prune_entry_by_id(id);
+                        }
+                    }
                 }
             }
             Ok(None) => {}
@@ -1642,20 +1684,6 @@ impl eframe::App for SpaceLensApp {
         self.poll_delete_result();
         if self.ui.delete_result.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(120));
-        }
-        // 原生 Shell 命令（删除/重命名/移动等）执行后延迟重扫，避免显示陈旧结果。
-        if self
-            .ui
-            .pending_rescan_at
-            .is_some_and(|at| Instant::now() >= at)
-        {
-            self.ui.pending_rescan_at = None;
-            if self.state.view == ViewState::Result {
-                self.rescan_current();
-            }
-        }
-        if let Some(at) = self.ui.pending_rescan_at {
-            ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
         }
         // 后台导出：每帧非阻塞收结果；导出中保持重绘以便及时弹完成提示。
         if self.state.poll_export() {
@@ -2414,5 +2442,79 @@ mod tests {
         ui.sync_filter_selection();
         assert_eq!(ui.sel_count, 0);
         assert!(ui.selection.is_empty());
+    }
+
+    fn delete_tree() -> Tree {
+        use crate::model::{attrs, Entry};
+        let entry = |id: u64, parent: Option<u32>, name: &str, size: u64, dir: bool| Entry {
+            id,
+            parent,
+            name: name.to_string(),
+            size,
+            alloc: size,
+            files: 0,
+            mtime: 0,
+            attrs: if dir { attrs::DIR } else { 0 },
+        };
+        let mut tree = Tree {
+            root_label: "C:\\test".to_string(),
+            entries: vec![
+                entry(1, None, "C:\\test", 0, true),
+                entry(2, Some(0), "big", 0, true),
+                entry(3, Some(1), "x.bin", 100, false),
+                entry(4, Some(0), "keep.bin", 20, false),
+            ],
+            ..Default::default()
+        };
+        tree.finalize();
+        tree
+    }
+
+    /// 删除成功：只从结果树移除该子树并重算汇总，**不得启动重扫**。
+    #[test]
+    fn delete_success_prunes_tree_without_rescanning() {
+        let tree = delete_tree();
+        let target_id = tree.entries[1].id; // big（含 x.bin）
+        let mut app = app_for(tree);
+
+        let (tx, rx) = crossbeam_channel::unbounded();
+        tx.send(Ok(crate::shell::DeleteOutcome::Deleted)).unwrap();
+        app.ui.delete_result = Some(PendingDelete {
+            id: target_id,
+            rx,
+        });
+        app.poll_delete_result();
+
+        let tree = app.state.tree.as_ref().expect("结果树仍在");
+        assert_eq!(tree.entries.len(), 2, "big 与 x.bin 一起移除");
+        assert_eq!(tree.entries[0].size, 20, "根汇总同步减少");
+        assert_eq!(tree.entries[0].files, 1);
+        let summary = app.state.summary.as_ref().expect("摘要已重算");
+        assert_eq!(summary.bytes, 20);
+        assert_eq!(summary.files, 1);
+        assert!(
+            !app.state.is_scanning(),
+            "删除后不得自动重扫，必须等用户主动扫描"
+        );
+        assert!(app.state.runtime.handle.is_none());
+    }
+
+    /// 删除完成时若树已换/节点已不在：不要误删别的节点，也不要重扫。
+    #[test]
+    fn delete_result_for_missing_id_leaves_tree_untouched() {
+        let tree = delete_tree();
+        let mut app = app_for(tree);
+        let before = app.state.tree.as_ref().unwrap().entries.len();
+
+        let (tx, rx) = crossbeam_channel::unbounded();
+        tx.send(Ok(crate::shell::DeleteOutcome::Deleted)).unwrap();
+        app.ui.delete_result = Some(PendingDelete {
+            id: u64::MAX,
+            rx,
+        });
+        app.poll_delete_result();
+
+        assert_eq!(app.state.tree.as_ref().unwrap().entries.len(), before);
+        assert!(!app.state.is_scanning());
     }
 }
