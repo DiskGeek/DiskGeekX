@@ -158,3 +158,9 @@ cargo build --release --locked
 - 检查更新入口并入命令条齿轮「设置」；设置页仍调用同一更新对话框与状态机。
 - 已发布 `v0.8.0`；0.7.1 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.0`，
   资产大小/哈希/版本与 `latest.json` 一致。
+
+### 0.8.1 补充
+
+- 删除到回收站成功后原地剪枝结果树，不再自动重扫；更新链路不变。
+- 已发布 `v0.8.1`；0.8.0 在 CDN 刷新后运行 `--check-update` 返回 `update_available`、
+  `latest_version=0.8.1`，资产大小/哈希/版本与 `latest.json` 一致。
