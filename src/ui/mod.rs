@@ -126,6 +126,10 @@ pub struct UiState {
     pub settings_open: bool,
     /// 设置窗口当前分区（语言/主题/检查更新/关于）。
     pub settings_section: settings::Section,
+    /// 是否有原生模态对话框（确认框/文件夹选择/Shell 菜单）正在阻塞。
+    /// 模态循环期间 eframe 仍可能重入 `update`；此时必须直接返回，避免再次打开
+    /// 同一个对话框形成递归消息泵（栈溢出）。
+    pub native_modal_active: bool,
     /// 正在后台执行的「删除到回收站」：目标节点 id + 结果通道。
     delete_result: Option<PendingDelete>,
 }
@@ -176,6 +180,7 @@ impl Default for UiState {
             update: update::UpdateState::default(),
             settings_open: false,
             settings_section: settings::Section::default(),
+            native_modal_active: false,
             delete_result: None,
         }
     }
@@ -946,7 +951,10 @@ impl SpaceLensApp {
             name = truncate_middle(&path, 96)
         );
         let owner = crate::ui::winhook::our_hwnd() as usize;
-        if !crate::shell::confirm(owner, &crate::brand::app_title(), &text) {
+        self.ui.native_modal_active = true;
+        let confirmed = crate::shell::confirm(owner, &crate::brand::app_title(), &text);
+        self.ui.native_modal_active = false;
+        if !confirmed {
             return;
         }
         match crate::shell::start_delete(path, ctx.clone()) {
@@ -1035,7 +1043,10 @@ impl SpaceLensApp {
             return;
         }
         let owner = crate::ui::winhook::our_hwnd() as usize;
-        match crate::shell::show_shell_menu(owner, &path) {
+        self.ui.native_modal_active = true;
+        let shown = crate::shell::show_shell_menu(owner, &path);
+        self.ui.native_modal_active = false;
+        match shown {
             Ok(Some(verb)) => {
                 // 原生菜单的删除可能是异步的：只在路径确实已不存在时同步移除节点。
                 if verb.eq_ignore_ascii_case("delete") {
@@ -1073,12 +1084,15 @@ impl SpaceLensApp {
         let dir = self.state.export_default_dir();
         let dir_str: Option<String> = dir.as_ref().map(|p| p.to_string_lossy().into_owned());
         let title = crate::tf!(crate::i18n::Key::ExportAs, fmt = fmt.display_name());
-        let Some(path) = crate::ui::folderpick::save_file(
+        self.ui.native_modal_active = true;
+        let picked = crate::ui::folderpick::save_file(
             &title,
             dir_str.as_deref(),
             &default_name,
             fmt.extension(),
-        ) else {
+        );
+        self.ui.native_modal_active = false;
+        let Some(path) = picked else {
             return; // 用户取消
         };
         if self.state.start_export_to(std::path::Path::new(&path), fmt) {
@@ -1688,6 +1702,11 @@ pub fn centered_window_pos(ctx: &egui::Context, size: egui::Vec2) -> egui::Pos2 
 
 impl eframe::App for SpaceLensApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // 原生模态框（确认/选择文件夹/Shell 菜单）自己会泵消息；其间 eframe 可能
+        // 重入本函数并再次触发同一操作，递归打开模态框最终耗尽线程栈。直接返回。
+        if self.ui.native_modal_active {
+            return;
+        }
         // 首帧装一次钩子：把"点击标题栏图标"改为返回首页（幂等，失败也不影响其它功能）。
         crate::ui::winhook::install();
         if crate::ui::winhook::take_home_requested() {

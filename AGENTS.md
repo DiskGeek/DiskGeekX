@@ -12,6 +12,8 @@ schema：契约 `spacelens.contract/1`｜报告 `spacelens.agent-report/1`｜CSV
 
 **GUI 子窗口规范：应用内所有 `egui::Window` 必须支持标题栏拖动（显式 `.movable(true)`），禁止使用 anchor 定位；初始位置用 `ui::centered_window_pos()` 计算。单测 `all_child_windows_are_movable_and_not_anchored` 会扫描源码兜底。**
 
+**原生模态框规范：打开确认框 / 文件夹选择 / Shell 菜单前设置 `ui.native_modal_active = true`，返回后立即清除；`update()` 在模态期间直接返回，禁止重入再开同一模态框。**
+
 ## 1. 怎么调（GUI 子系统，没有 stdout）
 
 PowerShell 的 `&` **不等待**（0.02 s 即返回）。必须用 `cmd /c` 或 `Start-Process -Wait`：
@@ -175,6 +177,7 @@ CLI 不提供：删除、回收站、清理执行；清理建议文案（只给�
 
 | 版本 | 能力 |
 |---|---|
+| 0.8.5 | 修复原生模态框（确认框/文件夹选择/Shell 菜单）重入导致的消息泵递归与主线程栈耗尽；新增 `native_modal_active` 重入保护 |
 | 0.8.4 | 设置窗口与检查更新窗口支持拖拽标题栏移动；新增子窗口必须可拖动的源码守卫与规范 |
 | 0.8.3 | 浅色主题下 Treemap 画布、面包屑栏与空态文字改用浅色（深色主题不变）；删除、设置、标题等与 0.8.2 相同 |
 | 0.8.2 | 窗口标题去掉版本号，只显示 `Disk Geek X`；版本号继续在「设置 → 关于」展示。GitHub Release 说明改为中英双语、英文在前 |

@@ -491,9 +491,13 @@ fn scan_popup(app: &mut SpaceLensApp, ctx: &egui::Context, chip: Rect) {
     if pick_folder {
         app.ui.open_combo = None;
         let initial = app.state.root_label.clone();
-        if let Some(path) =
-            crate::ui::folderpick::pick_folder(crate::i18n::t(crate::i18n::Key::ChooseFolderTitle), Some(&initial))
-        {
+        app.ui.native_modal_active = true;
+        let picked = crate::ui::folderpick::pick_folder(
+            crate::i18n::t(crate::i18n::Key::ChooseFolderTitle),
+            Some(&initial),
+        );
+        app.ui.native_modal_active = false;
+        if let Some(path) = picked {
             start_scan_for_folder(app, &path);
         }
         return;
