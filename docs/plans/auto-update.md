@@ -164,3 +164,9 @@ cargo build --release --locked
 - 删除到回收站成功后原地剪枝结果树，不再自动重扫；更新链路不变。
 - 已发布 `v0.8.1`；0.8.0 在 CDN 刷新后运行 `--check-update` 返回 `update_available`、
   `latest_version=0.8.1`，资产大小/哈希/版本与 `latest.json` 一致。
+
+### 0.8.2 补充
+
+- 窗口标题去掉版本号，版本只在「设置 → 关于」展示；GitHub Release 说明固定中英双语、英文在前。
+- 已发布 `v0.8.2`；0.8.1 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.2`，
+  资产大小/哈希/版本与 `latest.json` 一致。
