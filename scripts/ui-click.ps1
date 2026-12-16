@@ -82,7 +82,7 @@ namespace SlInput {
         public static extern IntPtr FindWindowW(string cls, string title);
         public static IntPtr FindWindowByTitle(string t) { return FindWindowW(null, t); }
 
-        /// <summary>按标题**前缀**找窗口（标题形如 `Disk Geek X (0.3.2)`，含版本号）。</summary>
+        /// <summary>按标题**前缀**找窗口（标题形如 `Disk Geek X`，版本号见应用内关于页）。</summary>
         public static IntPtr FindWindowByPrefix(string prefix) {
             IntPtr found = IntPtr.Zero;
             EnumWindows(delegate (IntPtr h, IntPtr l) {

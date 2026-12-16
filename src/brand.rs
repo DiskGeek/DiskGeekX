@@ -32,12 +32,12 @@ pub const EXE_STEM: &str = "DiskGeekX";
 /// 与 [`PRODUCT_NAME`] 不同：文件名里不放空格，避免命令行与脚本转义问题。
 pub const EXPORT_PREFIX: &str = EXE_STEM;
 
-/// 窗口标题：`Disk Geek X (0.3.2)`。
+/// 窗口标题：`Disk Geek X`。
 ///
-/// 版本取自 `CARGO_PKG_VERSION`，因此**标题会随版本变化**——所有"按标题找窗口"的
-/// 代码（`winhook` / `folderpick`）都必须调用本函数，不能写死字面量。
+/// 版本号只在「设置 → 关于」展示，不再写进标题；所有"按标题找窗口"的代码
+/// （`winhook` / `folderpick`）都必须调用本函数，不能写死字面量。
 pub fn app_title() -> String {
-    format!("{PRODUCT_NAME} ({})", env!("CARGO_PKG_VERSION"))
+    PRODUCT_NAME.to_string()
 }
 
 /// 开发演示模式的窗口标题（比正式标题多一个后缀，便于脚本唯一命中）。
@@ -50,16 +50,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn app_title_has_product_name_and_version() {
+    fn app_title_is_product_name_without_version() {
         let t = app_title();
-        assert!(t.starts_with(PRODUCT_NAME), "实际：{t}");
+        assert_eq!(t, PRODUCT_NAME);
         assert!(
-            t.contains(env!("CARGO_PKG_VERSION")),
-            "标题必须带版本号，实际：{t}"
-        );
-        assert_eq!(
-            t,
-            format!("{PRODUCT_NAME} ({})", env!("CARGO_PKG_VERSION"))
+            !t.contains(env!("CARGO_PKG_VERSION")),
+            "版本号只在关于页展示，标题不得包含，实际：{t}"
         );
     }
 

@@ -1214,8 +1214,8 @@ impl SpaceLensApp {
         if mode.is_empty() {
             return;
         }
-        // 唯一标题：`screenshot.ps1 -WindowTitle "Disk Geek X (0.3.2) · 演示"` 只命中本进程。
-        // 正式标题也带版本号，演示标题额外加后缀以示区分（见 `brand` 模块单测）。
+        // 唯一标题：`screenshot.ps1 -WindowTitle "Disk Geek X · 演示"` 只命中本进程。
+        // 正式标题是纯产品名；演示标题额外加后缀以示区分（见 `brand` 模块单测）。
         self.ui.window_title = Some(crate::brand::demo_title());
         if mode == "live" {
             return;

@@ -27,8 +27,9 @@
     等待主窗口出现的最长秒数（默认 20）。超时抛错并给出诊断信息。
 
 .PARAMETER WindowTitle
-    窗口标题**前缀**（默认 `Disk Geek X`）。实际标题形如 `Disk Geek X (0.3.2)`，含版本号；
-    脚本按前缀匹配，因此换版本不用改这里。前缀也匹配不到时退回按 PID 找可见顶层窗口。
+    窗口标题**前缀**（默认 `Disk Geek X`）。实际标题形如 `Disk Geek X`，版本号只在
+    应用内「关于」页展示；脚本按前缀匹配，因此换版本不用改这里。前缀也匹配不到时
+    退回按 PID 找可见顶层窗口。
 
 .PARAMETER ClientSize
     形如 "1360x840"。给出时在截图前用 SetWindowPos 调整客户区到该像素尺寸（DPI 感知）。
@@ -135,7 +136,7 @@ namespace SlShot {
         /// <summary>按标题找窗口。注意：PowerShell 的 $null 会marshal成空串，
         /// 必须经此包装以传真正的 NULL class，否则 FindWindow 永远失败。
         ///
-        /// 标题带版本号（`Disk Geek X (0.3.x)`），版本一变精确匹配就失效。
+        /// 标题不再带版本号（`Disk Geek X`）；仍按前缀匹配以兼容演示后缀。
         /// 因此这里同时提供**前缀匹配**：传入 `-WindowTitle "Disk Geek X"` 也能命中，
         /// 避免每发一版都要改脚本。</summary>
         public static IntPtr FindWindowByPrefix(string prefix) {
