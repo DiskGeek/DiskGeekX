@@ -21,9 +21,8 @@ struct Tile {
 pub fn show(app: &mut SpaceLensApp, ui: &mut egui::Ui) {
     let full = ui.max_rect();
     ui.painter()
-        .rect_filled(full, Rounding::ZERO, theme::CHART_BG);
-    // 图表是浅色界面里的一块「深色面」，光靠明暗跳变会让边界发虚
-    // （评审：浅色主题保留深色图表面，但需要 1px `border_strong` 分隔）。
+        .rect_filled(full, Rounding::ZERO, theme::chart_bg());
+    // 画布与左侧表格之间保留 1px 分隔；浅色主题不再是深色面，但边界仍需要清晰。
     // 这里只描边不改圆角：图表面沿用既有的「整块面板」形态，瓦片仍是 `RADIUS_TILE`。
     ui.painter().rect_stroke(
         full.shrink(0.5),
@@ -33,12 +32,12 @@ pub fn show(app: &mut SpaceLensApp, ui: &mut egui::Ui) {
 
     let head = Rect::from_min_size(full.min, Vec2::new(full.width(), theme::TABLE_HEAD_H));
     ui.painter()
-        .rect_filled(head, Rounding::ZERO, theme::CHART_HEAD_BG);
+        .rect_filled(head, Rounding::ZERO, theme::chart_head_bg());
     theme::hline(
         ui.painter(),
         head.left()..=head.right(),
         head.bottom() - 0.5,
-        theme::CHART_HEAD_BORDER,
+        theme::chart_head_border(),
     );
     breadcrumb(app, ui, head);
 
@@ -206,7 +205,7 @@ fn empty_tip(ui: &mut egui::Ui, rect: Rect, text: &str) {
         Align2::CENTER_CENTER,
         text,
         theme::body(12.5),
-        theme::CHART_EMPTY_TEXT,
+        theme::chart_empty_text(),
     );
 }
 
@@ -224,7 +223,7 @@ fn breadcrumb(app: &mut SpaceLensApp, ui: &mut egui::Ui, head: Rect) {
         Align2::RIGHT_CENTER,
         crate::i18n::t(crate::i18n::Key::DrillHint),
         theme::body(theme::FS_SMALL),
-        theme::CHART_EMPTY_TEXT,
+        theme::chart_empty_text(),
     );
 
     // 从根到当前钻取目标的链。
@@ -248,9 +247,9 @@ fn breadcrumb(app: &mut SpaceLensApp, ui: &mut egui::Ui, head: Rect) {
             theme::body(theme::FS_SMALL)
         };
         let color = if last {
-            theme::CHART_TEXT
+            theme::chart_text()
         } else {
-            theme::CHART_TEXT_2
+            theme::chart_text_2()
         };
         let text_w = theme::measure(painter, &label, &font);
         let item = Rect::from_min_size(
@@ -287,7 +286,7 @@ fn breadcrumb(app: &mut SpaceLensApp, ui: &mut egui::Ui, head: Rect) {
                 Align2::LEFT_CENTER,
                 "›",
                 theme::body(theme::FS_SMALL),
-                theme::CHART_SEP,
+                theme::chart_sep(),
             );
             x += theme::measure(painter, "›", &theme::body(theme::FS_SMALL)) + 3.0;
         }

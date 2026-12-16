@@ -498,10 +498,9 @@ pub fn toast_bg() -> Color32 {
 pub fn toast_text() -> Color32 {
     palette().toast_text
 }
-/// Treemap 画布背景。
+/// 深色主题的 Treemap 画布背景（深藏蓝 `#0D1219`）。
 ///
-/// v0.4.3 起跟随用户提供的设计稿（深色图表）：深藏蓝 `#0D1219`。
-/// 这让瓦片用「鲜亮蓝 + 深板岩」的对比色板时有足够深的底，标签白字对比度更高。
+/// 浅色主题改用 [`chart_bg`] 的浅色画布；瓦片仍保留高对比深色块。
 pub const CHART_BG: Color32 = Color32::from_rgb(0x0D, 0x12, 0x19);
 
 // ---------------------------------------------------------------- Treemap 色板
@@ -532,16 +531,83 @@ pub const TILE_REST: Color32 = Color32::from_rgb(0x39, 0x43, 0x50);
 pub const TILE_LABEL: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
 /// 瓦片标签的 1px 投影 alpha（深色方块上的白字用它压出边缘）。
 pub const TILE_LABEL_SHADOW_ALPHA: u8 = 90;
-/// 图表空态提示文字（原先在 `treemap.rs` 里写死 `#9A9A9A`）。
+/// 深色图表空态提示文字（原先在 `treemap.rs` 里写死 `#9A9A9A`）。
 pub const CHART_EMPTY_TEXT: Color32 = Color32::from_rgb(0x9A, 0x9A, 0x9A);
-/// 面包屑分隔符 `›`（原先写死 `#5A6472`）。
+/// 深色图表面包屑分隔符 `›`（原先写死 `#5A6472`）。
 pub const CHART_SEP: Color32 = Color32::from_rgb(0x5A, 0x64, 0x72);
-/// 图表内的悬停叠加 alpha（白 10%）。图表两套主题都是深色面，所以不随主题走。
+/// 深色图表的悬停叠加 alpha（白 10%）；浅色图表改用黑 alpha，见 [`chart_overlay`]。
 pub const CHART_OVERLAY_ALPHA: u8 = 26;
 
-/// 图表悬停叠加色（面包屑项 hover）。
+/// 图表悬停叠加色（面包屑项 hover）：深色底用白 alpha，浅色底用黑 alpha。
 pub fn chart_overlay() -> Color32 {
-    Color32::from_white_alpha(CHART_OVERLAY_ALPHA)
+    if theme() == Theme::Dark {
+        Color32::from_white_alpha(CHART_OVERLAY_ALPHA)
+    } else {
+        Color32::from_black_alpha(18)
+    }
+}
+
+/// Treemap 画布背景：深色主题保持深藏蓝，浅色主题改为浅灰白。
+pub fn chart_bg() -> Color32 {
+    if theme() == Theme::Dark {
+        CHART_BG
+    } else {
+        Color32::from_rgb(0xF7, 0xF8, 0xFA)
+    }
+}
+
+/// Treemap 面包屑栏背景。
+pub fn chart_head_bg() -> Color32 {
+    if theme() == Theme::Dark {
+        CHART_HEAD_BG
+    } else {
+        Color32::from_rgb(0xEE, 0xF0, 0xF3)
+    }
+}
+
+/// Treemap 面包屑栏下边线。
+pub fn chart_head_border() -> Color32 {
+    if theme() == Theme::Dark {
+        CHART_HEAD_BORDER
+    } else {
+        palette().border_strong
+    }
+}
+
+/// 图表一级文字（面包屑当前项）。
+pub fn chart_text() -> Color32 {
+    if theme() == Theme::Dark {
+        CHART_TEXT
+    } else {
+        palette().text
+    }
+}
+
+/// 图表次级文字（面包屑祖先项）。
+pub fn chart_text_2() -> Color32 {
+    if theme() == Theme::Dark {
+        CHART_TEXT_2
+    } else {
+        palette().text_3
+    }
+}
+
+/// 图表分隔符/空态提示文字。
+pub fn chart_empty_text() -> Color32 {
+    if theme() == Theme::Dark {
+        CHART_EMPTY_TEXT
+    } else {
+        palette().text_3
+    }
+}
+
+/// 图表面包屑分隔符。
+pub fn chart_sep() -> Color32 {
+    if theme() == Theme::Dark {
+        CHART_SEP
+    } else {
+        palette().text_3
+    }
 }
 
 /// 选中瓦片的内描边色（白 2px 环，原型 `.tile.sel{outline:2px solid #fff}`）。
@@ -1446,6 +1512,29 @@ mod tests {
         // 面包屑当前项画在 CHART_HEAD_BG 上，也要达标。
         let ratio = contrast(CHART_TEXT, CHART_HEAD_BG);
         assert!(ratio >= 4.5, "面包屑当前项对比度 {ratio:.2} < 4.5");
+    }
+
+    /// 浅色主题的图表面也必须是浅色，且上面的文字达到 AA。
+    #[test]
+    fn light_chart_surface_and_text_are_readable() {
+        assert_eq!(theme(), Theme::Light, "测试进程默认应是浅色");
+        let bg = chart_bg();
+        let head = chart_head_bg();
+        // 画布明显比深色图表面亮（不是把深色编译器常量误用回来）。
+        assert!(
+            luminance(bg) > 0.8,
+            "浅色图表面应接近白色，实际 {bg:?}"
+        );
+        for (label, fg) in [
+            ("chart_text", chart_text()),
+            ("chart_text_2", chart_text_2()),
+            ("chart_empty_text", chart_empty_text()),
+        ] {
+            let ratio = contrast(fg, bg);
+            assert!(ratio >= 4.5, "浅色图表 {label} 对比度 {ratio:.2} < 4.5");
+        }
+        let ratio = contrast(chart_text(), head);
+        assert!(ratio >= 4.5, "浅色面包屑当前项对比度 {ratio:.2} < 4.5");
     }
 
     /// 打印所有关键组合的实测对比度（人工核对 / 交付报告取数用）。
