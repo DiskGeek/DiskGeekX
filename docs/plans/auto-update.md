@@ -182,3 +182,9 @@ cargo build --release --locked
 - 设置窗口与检查更新窗口支持拖拽标题栏移动；后续子窗口必须可拖动（禁止 anchor）。
 - 已发布 `v0.8.4`；0.8.3 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.4`，
   资产大小/哈希/版本与 `latest.json` 一致。
+
+### 0.8.5 补充
+
+- 原生确认框/文件夹选择/另存为/Shell 菜单增加模态重入保护，避免消息泵递归耗尽主线程栈。
+- 已发布 `v0.8.5`；0.8.4 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.5`，
+  资产大小/哈希/版本与 `latest.json` 一致。
