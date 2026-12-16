@@ -916,6 +916,14 @@ pub fn apply(ctx: &egui::Context) {
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, border());
         v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, text());
 
+        // egui `Window` 的标题栏取 `widgets.open.weak_bg_fill`，标题文字取 `text()`。
+        // 不显式设置时深色模式会复用到浅灰的默认 open 底色 → 浅字压浅灰、标题与关闭按钮
+        // 都看不清。这里统一用表头色，使深色弹窗标题栏与内容面同属深色系。
+        v.widgets.open.bg_fill = head_bg();
+        v.widgets.open.weak_bg_fill = head_bg();
+        v.widgets.open.bg_stroke = Stroke::new(1.0_f32, border());
+        v.widgets.open.fg_stroke = Stroke::new(1.0_f32, text());
+
         v.widgets.inactive.bg_fill = scroll_thumb();
         v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
         v.widgets.inactive.bg_stroke = Stroke::NONE;
@@ -1144,7 +1152,13 @@ mod tests {
                 ("head_text", p.head_text),
                 ("amber_text", p.amber_text),
             ] {
-                for (bname, bgc) in [("surface", p.surface), ("chrome", p.chrome), ("bg", p.bg)] {
+                for (bname, bgc) in [
+                    ("surface", p.surface),
+                    ("chrome", p.chrome),
+                    ("bg", p.bg),
+                    // egui 弹窗标题栏底色（`widgets.open.weak_bg_fill`）。
+                    ("head_bg", p.head_bg),
+                ] {
                     let ratio = contrast(fg, bgc);
                     assert!(
                         ratio >= 4.5,
