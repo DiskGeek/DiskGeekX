@@ -59,6 +59,14 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludePermanent => "Excluir permanentemente",
         Key::MoreCommands => "Mais comandos do Windows",
         Key::DeleteToRecycleBin => "Eliminar para a Reciclagem",
+        Key::ShellMenuFailed => "Não foi possível abrir o menu do Windows: {e}",
+        Key::RootUnexcludable => "A raiz da análise não pode ser excluída",
+        Key::ExcludedTemp => "Excluído nesta sessão: {name}",
+        Key::ExcludedPermanent => "Excluído permanentemente: {name} (guardado nas definições)",
+        Key::ExcludeFailed => "Não foi possível guardar a lista de exclusões: {e}",
+        Key::DeleteConfirm => {
+            "Mover «{name}» para a Reciclagem?\n\nPode ser restaurado a partir da Reciclagem."
+        }
         Key::DeleteFailed => "Falha ao eliminar (erro do Shell 0x{rc}): o destino pode estar em uso ou o acesso foi negado",
         Key::DeleteCancelled => "Eliminação cancelada (alguns itens não foram processados)",
         Key::NothingToDelete => "Nada para eliminar (o destino não existe ou foi movido)",

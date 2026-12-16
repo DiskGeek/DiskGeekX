@@ -92,7 +92,14 @@ define_keys! {
     ExcludePermanent,
     MoreCommands,
     DeleteToRecycleBin,
+    ShellMenuFailed,
+    // ---------- 排除 ----------
+    RootUnexcludable,
+    ExcludedTemp,
+    ExcludedPermanent,
+    ExcludeFailed,
     // ---------- 删除（Shell） ----------
+    DeleteConfirm,
     DeleteFailed,
     DeleteCancelled,
     NothingToDelete,

@@ -23,12 +23,12 @@
 | 矩形树图 | squarify 布局，单击选中、双击钻取，含面包屑导航；可拖拽分隔条 |
 | 筛选 | 通配符、扩展名、子串，多模式并集；祖先自动展开、命中片段高亮，`Esc` 清空 |
 | 导出 | GUI「导出 CSV」和 CLI `--csv` 输出 8 列；需要 `path_abs`、`reclaim_class` 和配套 JSON 报告时，用 CLI `--out`。CSV 为 UTF-8 带 BOM |
-| 右键菜单 | 表格和树图均使用内置只读菜单，支持资源管理器定位、复制路径/名称 |
+| 右键菜单 | 表格和树图共用内置菜单：资源管理器定位、复制路径/名称、临时/永久排除（永久项写入设置）、删除到回收站（先弹原生确认）、原生 Windows Shell 菜单 |
 | 多语言 | 15 种界面语言，跟随系统自动选择（`SPACELENS_LANG` 可覆盖） |
 | 便携模式 | EXE 同目录放置 `DiskGeekX.portable` 标记文件 → 设置写到 EXE 旁边 |
 | 自动更新 | 启动后台检查（24 小时节流）或手动检查 → 下载 → SHA-256 校验 → 重启时就地替换单文件 EXE；旧版本保留为 `.old` 可手工回滚。目录不可写时降级为手动下载 |
 
-**写操作边界**：扫描与浏览不会修改被扫描的条目。应用内不提供删除、移动或重命名；`Delete` 不会删除条目，也不会弹出可执行文件操作的原生 Shell 菜单。导出、设置和诊断仍可写各自的输出文件。
+**写操作边界**：扫描与浏览不会修改被扫描的条目。**GUI** 右键菜单在用户明确确认后，可把单个条目移入回收站，或执行原生 Windows Shell 菜单里的命令。**CLI / Agent 契约仍是只读**：不提供删除、移动或重命名。导出、设置和诊断仍可写各自的输出文件。
 
 ## 构建
 
@@ -83,7 +83,7 @@ DiskGeekX.exe --check-update <OUT.json>              # 检查更新（写 JSON�
 退出码：`0` 成功 / `1` 运行期错误 / `2` 参数错误 / `3` 被取消。参数错误的详细原因写在 `%TEMP%\spacelens-cli-error.txt`。
 
 CSV（`--out`）列：`id,parent,name,size,alloc,files,mtime,attrs,path_abs,reclaim_class`。即使用相对目录扫描，`path_abs` 和报告的 `target_abs` 也是绝对路径；`target` 保留原始参数。
-`reclaim_class` 是基于路径/文件名的事实分类（`system_protected` / `cache` / `temp` / `log` / `installer` / `large_old` / `unknown`），**仅供清理工具参考，不是删除建议**；本程序不提供删除能力。
+`reclaim_class` 是基于路径/文件名的事实分类（`system_protected` / `cache` / `temp` / `log` / `installer` / `large_old` / `unknown`），**仅供清理工具参考，不是删除建议**；CLI 不提供删除能力（仅 GUI 可经确认删除）。
 
 面向 AI Agent 的完整契约（报告字段、`reclaim_class` 语义、父子去重、删除必须由用户确认的硬性闸门）见 **[AGENTS.md](AGENTS.md)**。
 

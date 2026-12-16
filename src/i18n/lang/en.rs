@@ -72,6 +72,14 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludePermanent => "Permanently exclude",
         Key::MoreCommands => "More Windows commands",
         Key::DeleteToRecycleBin => "Delete to Recycle Bin",
+        Key::ShellMenuFailed => "Could not open the Windows menu: {e}",
+        Key::RootUnexcludable => "The scan root cannot be excluded",
+        Key::ExcludedTemp => "Excluded for this session: {name}",
+        Key::ExcludedPermanent => "Permanently excluded: {name} (saved to settings)",
+        Key::ExcludeFailed => "Could not save the exclusion list: {e}",
+        Key::DeleteConfirm => {
+            "Move \"{name}\" to the Recycle Bin?\n\nIt can be restored from the Recycle Bin."
+        }
         // ---------- 删除（Shell） ----------
         Key::DeleteFailed => {
             "Delete failed (Shell error 0x{rc}): the target may be in use or access was denied"

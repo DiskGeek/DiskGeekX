@@ -59,6 +59,14 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludePermanent => "Exclure définitivement",
         Key::MoreCommands => "Autres commandes Windows",
         Key::DeleteToRecycleBin => "Supprimer vers la Corbeille",
+        Key::ShellMenuFailed => "Impossible d’ouvrir le menu Windows : {e}",
+        Key::RootUnexcludable => "La racine d’analyse ne peut pas être exclue",
+        Key::ExcludedTemp => "Exclu pour cette session : {name}",
+        Key::ExcludedPermanent => "Exclu définitivement : {name} (enregistré dans les paramètres)",
+        Key::ExcludeFailed => "Impossible d’enregistrer la liste d’exclusions : {e}",
+        Key::DeleteConfirm => {
+            "Déplacer « {name} » vers la Corbeille ?\n\nIl peut être restauré depuis la Corbeille."
+        }
         Key::DeleteFailed => "Échec de la suppression (erreur Shell 0x{rc}) : la cible est peut-être utilisée ou l'accès a été refusé",
         Key::DeleteCancelled => "Suppression annulée (certains éléments n'ont pas été traités)",
         Key::NothingToDelete => "Rien à supprimer (la cible n'existe pas ou a été déplacée)",

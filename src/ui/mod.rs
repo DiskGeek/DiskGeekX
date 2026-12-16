@@ -3,31 +3,31 @@
 //! 本层只依赖 `crate::model`、`crate::app`、`crate::scan`
 //! 与 `crate::export` 的类型，**不直接读被扫描磁盘**（仅读取系统字体用于中文显示）。
 //!
-//! # 只读边界（只读边界）
-//! 本目录**没有任何文件系统写操作**。唯一的外部副作用是：
-//! - 复制到剪贴板（egui `copy_text`）；
-//! - 在资源管理器中定位条目（Windows Shell API，只读导航）；
-//! - 导出由 [`AppState::export_result`] 执行（写用户可见的目标文件）。
-//! 两处右键入口只使用内置只读菜单；不提供原生 Shell 文件操作或 Delete 删除。
+//! # 写操作边界
+//! 浏览、复制、导出、排除都只读写应用自己的数据。唯一的**被扫描卷写操作**是右键
+//! 「删除到回收站」：先弹原生确认框，再交给 `crate::shell` 在后台线程移入回收站；
+//! 「更多 Windows 命令」打开 Explorer 的原生菜单，由 Shell 自己处理其确认流程。
+//! 两处右键入口共用同一个内置菜单。
 
 pub mod cmdbar;
 pub mod dwm;
+mod explorer;
+pub mod filter;
+pub mod folderpick;
 pub mod home;
 pub mod icons;
 pub mod menu;
-pub mod filter;
 pub mod mock;
 pub mod progress;
 pub mod statusbar;
 pub mod table;
-pub mod folderpick;
-mod explorer;
 pub mod theme;
+pub mod treemap;
 pub mod update;
 pub mod winhook;
-pub mod treemap;
 
 use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, Frame, Id, Layout, Rect, Rounding, Sense, Stroke, UiBuilder, Vec2};
 
@@ -122,6 +122,10 @@ pub struct UiState {
     pub prev_view: Option<crate::app::ViewState>,
     /// 自动更新：检查/下载/重启的界面状态。
     pub update: update::UpdateState,
+    /// 正在后台执行的「删除到回收站」结果通道。
+    delete_result: Option<crossbeam_channel::Receiver<crate::shell::DeleteResult>>,
+    /// 原生 Shell 命令改了文件系统后，延迟触发一次重扫的时刻。
+    pending_rescan_at: Option<Instant>,
 }
 
 impl Default for UiState {
@@ -162,6 +166,8 @@ impl Default for UiState {
             progress_shown: None,
             prev_view: None,
             update: update::UpdateState::default(),
+            delete_result: None,
+            pending_rescan_at: None,
         }
     }
 }
@@ -352,10 +358,7 @@ impl UiState {
         if let Some(a) = anchor {
             self.anchor = Some(a);
         }
-        if self
-            .selected
-            .is_none_or(|f| !self.selection.contains(&f))
-        {
+        if self.selected.is_none_or(|f| !self.selection.contains(&f)) {
             // 焦点不在集合里（Shift 缩小区间等）：按树序取第一个选中项，保证确定。
             self.selected = tree
                 .entries
@@ -408,7 +411,9 @@ impl UiState {
     /// 按 Entry.id 取条目下标（O(1)，首用时会建索引）。
     pub fn entry_index(&mut self, tree: &Tree, id: u64) -> Option<u32> {
         self.ensure_id_index(tree);
-        self.id_index.as_ref().and_then(|(_, _, _, m)| m.get(&id).copied())
+        self.id_index
+            .as_ref()
+            .and_then(|(_, _, _, m)| m.get(&id).copied())
     }
 }
 
@@ -466,8 +471,7 @@ pub enum SortKey {
 
 /// 单位下拉的选项顺序（原型 `unitCycle = ['auto','gb','mb']`；S4-21 追加 `KB`，
 /// 与 `settings::UnitMode::all()` 一一对应——设置里本来就支持 KB，下拉不能缺）。
-pub const UNIT_CYCLE: [UnitMode; 4] =
-    [UnitMode::Auto, UnitMode::Gb, UnitMode::Mb, UnitMode::Kb];
+pub const UNIT_CYCLE: [UnitMode; 4] = [UnitMode::Auto, UnitMode::Gb, UnitMode::Mb, UnitMode::Kb];
 
 /// 命令条上的两个下拉框（用户要求：点开列表、选中才切换，不再点一下循环）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -488,12 +492,7 @@ impl ComboId {
     pub fn options(self) -> Vec<&'static str> {
         match self {
             // S4-21：与 `UNIT_CYCLE` / `UnitMode::all()` 一一对应（含 KB，设置里本就支持）。
-            ComboId::Unit => vec![
-                crate::i18n::t(crate::i18n::Key::Auto),
-                "GB",
-                "MB",
-                "KB",
-            ],
+            ComboId::Unit => vec![crate::i18n::t(crate::i18n::Key::Auto), "GB", "MB", "KB"],
             ComboId::Expand => vec![
                 crate::i18n::t(crate::i18n::Key::Level1),
                 crate::i18n::t(crate::i18n::Key::Level2),
@@ -607,14 +606,20 @@ impl SpaceLensApp {
     pub fn selected_index(&self) -> Option<u32> {
         let tree = self.state.tree.as_ref()?;
         let id = self.ui.selected?;
-        tree.entries.iter().position(|e| e.id == id).map(|i| i as u32)
+        tree.entries
+            .iter()
+            .position(|e| e.id == id)
+            .map(|i| i as u32)
     }
 
     /// 当前上下文菜单目标的下标（菜单打开时的节点）。
     pub fn menu_target_index(&self) -> Option<u32> {
         let id = self.ui.menu.context.as_ref()?.target_id?;
         let tree = self.state.tree.as_ref()?;
-        tree.entries.iter().position(|e| e.id == id).map(|i| i as u32)
+        tree.entries
+            .iter()
+            .position(|e| e.id == id)
+            .map(|i| i as u32)
     }
 
     // ------------------------------------------------------------------
@@ -677,7 +682,8 @@ impl SpaceLensApp {
             return;
         };
         let root = self.ui.view_root_index(tree);
-        self.ui.replace_expanded(expanded_for_level(tree, root, self.ui.expand_level));
+        self.ui
+            .replace_expanded(expanded_for_level(tree, root, self.ui.expand_level));
     }
 
     /// 选中节点并把行滚动到可视区。
@@ -698,8 +704,10 @@ impl SpaceLensApp {
         }
         ctx.copy_text(path.clone());
         let short = truncate_middle(&path, 60);
-        self.state
-            .note(crate::app::ToastKind::Info, crate::tf!(crate::i18n::Key::CopiedPath, path = short));
+        self.state.note(
+            crate::app::ToastKind::Info,
+            crate::tf!(crate::i18n::Key::CopiedPath, path = short),
+        );
     }
 
     /// 复制名称（只读）。
@@ -712,8 +720,10 @@ impl SpaceLensApp {
         };
         let name = entry.name.clone();
         ctx.copy_text(name.clone());
-        self.state
-            .note(crate::app::ToastKind::Info, crate::tf!(crate::i18n::Key::CopiedName, name = name));
+        self.state.note(
+            crate::app::ToastKind::Info,
+            crate::tf!(crate::i18n::Key::CopiedName, name = name),
+        );
     }
 
     /// 在资源管理器中定位（只读导航，不写盘）。
@@ -738,15 +748,18 @@ impl SpaceLensApp {
         let result = match rx.try_recv() {
             Ok(result) => result,
             Err(crossbeam_channel::TryRecvError::Empty) => return,
-            Err(crossbeam_channel::TryRecvError::Disconnected) => {
-                Err(std::io::Error::other("Explorer worker exited without a result"))
-            }
+            Err(crossbeam_channel::TryRecvError::Disconnected) => Err(std::io::Error::other(
+                "Explorer worker exited without a result",
+            )),
         };
         self.ui.explorer_result = None;
         match result {
             Ok(path) => self.state.note(
                 crate::app::ToastKind::Info,
-                crate::tf!(crate::i18n::Key::LocatedInExplorer, name = truncate_middle(&path, 60)),
+                crate::tf!(
+                    crate::i18n::Key::LocatedInExplorer,
+                    name = truncate_middle(&path, 60)
+                ),
             ),
             Err(e) => self.note_explorer_failure(e),
         }
@@ -798,7 +811,8 @@ impl SpaceLensApp {
     }
 
     /// 刷新此分支：本轮后置（引擎只支持整卷扫描），明确告知用户而不是假装实现。
-    pub fn refresh_branch(&mut self, idx: u32) {        let Some(tree) = &self.state.tree else {
+    pub fn refresh_branch(&mut self, idx: u32) {
+        let Some(tree) = &self.state.tree else {
             return;
         };
         let name = tree
@@ -813,12 +827,182 @@ impl SpaceLensApp {
         );
     }
 
-    /// 破坏性操作的统一占位提示（只读边界：绝无写操作）。
+    /// 破坏性操作的统一占位提示（保留给尚未实现的功能）。
     pub fn not_implemented(&mut self, what: &str) {
         self.state.note(
             crate::app::ToastKind::Info,
             crate::tf!(crate::i18n::Key::NotImplemented, what = what),
         );
+    }
+
+    /// 排除某条目：`permanent` 为真时写入设置，否则只对本次运行有效。
+    ///
+    /// 立即剪掉当前树里的这棵子树（不等重扫），并同步重算摘要。
+    pub fn exclude_entry(&mut self, idx: u32, permanent: bool) {
+        if idx == 0 {
+            self.state.note(
+                crate::app::ToastKind::Info,
+                crate::i18n::t(crate::i18n::Key::RootUnexcludable),
+            );
+            return;
+        }
+        let path = self.entry_path(idx);
+        if path.is_empty() {
+            return;
+        }
+        let name = self
+            .state
+            .tree
+            .as_ref()
+            .and_then(|t| t.entries.get(idx as usize))
+            .map(|e| e.name.clone())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| truncate_middle(&path, 60));
+
+        let mut save_error: Option<std::io::Error> = None;
+        let _changed = if permanent {
+            let changed = self.state.settings.add_excluded_path(&path);
+            if changed {
+                if let Err(e) = self.state.settings.save() {
+                    save_error = Some(e);
+                }
+            }
+            changed
+        } else {
+            self.state.add_session_exclusion(&path)
+        };
+
+        // 即使该路径已在排除列表里，也把当前树里的这一项剪掉，保证点击有即时反馈。
+        let stats = match &mut self.state.tree {
+            Some(tree) => tree.prune_subtree(idx),
+            None => crate::model::ExcludeStats::default(),
+        };
+        if !stats.is_empty() {
+            self.state.recompute_summary();
+        }
+        match save_error {
+            Some(e) => self.state.note(
+                crate::app::ToastKind::Error,
+                crate::tf!(crate::i18n::Key::ExcludeFailed, e = e),
+            ),
+            None => {
+                let key = if permanent {
+                    crate::i18n::Key::ExcludedPermanent
+                } else {
+                    crate::i18n::Key::ExcludedTemp
+                };
+                self.state
+                    .note(crate::app::ToastKind::Info, crate::tf!(key, name = name));
+            }
+        }
+    }
+
+    /// 删除到回收站：先弹原生确认（默认按钮为「否」），确认后后台执行并重扫。
+    pub fn delete_entry(&mut self, ctx: &egui::Context, idx: u32) {
+        if self.ui.delete_result.is_some() || self.state.view == ViewState::Scanning {
+            return;
+        }
+        if idx == 0 {
+            self.state.note(
+                crate::app::ToastKind::Error,
+                crate::i18n::t(crate::i18n::Key::RootUndeletable),
+            );
+            return;
+        }
+        if self
+            .state
+            .tree
+            .as_ref()
+            .and_then(|t| t.entries.get(idx as usize))
+            .is_none()
+        {
+            return;
+        }
+        let path = self.entry_path(idx);
+        if path.is_empty()
+            || crate::shell::validate_delete_path(std::path::Path::new(&path)).is_err()
+        {
+            self.state.note(
+                crate::app::ToastKind::Error,
+                crate::i18n::t(crate::i18n::Key::RootUndeletable),
+            );
+            return;
+        }
+        let text = crate::tf!(
+            crate::i18n::Key::DeleteConfirm,
+            // 确认框显示完整（必要时中间截断）路径，避免同名目录误删。
+            name = truncate_middle(&path, 96)
+        );
+        let owner = crate::ui::winhook::our_hwnd() as usize;
+        if !crate::shell::confirm(owner, &crate::brand::app_title(), &text) {
+            return;
+        }
+        match crate::shell::start_delete(path, ctx.clone()) {
+            Ok(rx) => self.ui.delete_result = Some(rx),
+            Err(e) => self.state.note(
+                crate::app::ToastKind::Error,
+                crate::tf!(
+                    crate::i18n::Key::DeleteFailed,
+                    rc = format!("{:08X}", e.raw_os_error().unwrap_or(0))
+                ),
+            ),
+        }
+    }
+
+    /// 后台删除结果：成功 → 提示并重扫；失败 → 原生错误码。
+    fn poll_delete_result(&mut self) {
+        let Some(rx) = &self.ui.delete_result else {
+            return;
+        };
+        let result = match rx.try_recv() {
+            Ok(result) => result,
+            Err(crossbeam_channel::TryRecvError::Empty) => return,
+            Err(crossbeam_channel::TryRecvError::Disconnected) => Err(0),
+        };
+        self.ui.delete_result = None;
+        match result {
+            Ok(crate::shell::DeleteOutcome::Deleted) => {
+                self.state.note(
+                    crate::app::ToastKind::Info,
+                    crate::tf!(crate::i18n::Key::MovedToRecycleBin, n = 1),
+                );
+                self.rescan_current();
+            }
+            Ok(crate::shell::DeleteOutcome::Cancelled) => self.state.note(
+                crate::app::ToastKind::Info,
+                crate::i18n::t(crate::i18n::Key::DeleteCancelled),
+            ),
+            Ok(crate::shell::DeleteOutcome::NotFound) => self.state.note(
+                crate::app::ToastKind::Info,
+                crate::i18n::t(crate::i18n::Key::NothingToDelete),
+            ),
+            Err(rc) => self.state.note(
+                crate::app::ToastKind::Error,
+                crate::tf!(crate::i18n::Key::DeleteFailed, rc = format!("{rc:08X}")),
+            ),
+        }
+    }
+
+    /// 打开该条目的原生 Windows 右键菜单；会改文件系统的命令执行后安排一次重扫。
+    pub fn more_windows_commands(&mut self, idx: u32) {
+        let path = self.entry_path(idx);
+        if path.is_empty() {
+            return;
+        }
+        let owner = crate::ui::winhook::our_hwnd() as usize;
+        match crate::shell::show_shell_menu(owner, &path) {
+            Ok(Some(verb)) => {
+                if crate::shell::verb_changes_filesystem(&verb) {
+                    // Shell 的部分命令（如删除大目录）内部是异步的，稍等再重扫。
+                    self.ui.pending_rescan_at = Some(Instant::now() + Duration::from_millis(900));
+                }
+            }
+            Ok(None) => {}
+            Err(e) => self.state.note(
+                crate::app::ToastKind::Error,
+                crate::tf!(crate::i18n::Key::ShellMenuFailed, e = e),
+            ),
+        }
     }
 
     /// 导出当前结果：先弹原生「另存为」，选定后在**后台**写盘（UI 不阻塞）。
@@ -827,8 +1011,10 @@ impl SpaceLensApp {
             return; // 已在导出中：忽略重复点击
         }
         if self.state.tree.is_none() {
-            self.state
-                .note(crate::app::ToastKind::Error, crate::i18n::t(crate::i18n::Key::NoExportableResult));
+            self.state.note(
+                crate::app::ToastKind::Error,
+                crate::i18n::t(crate::i18n::Key::NoExportableResult),
+            );
             return;
         }
         let default_name = match self.state.tree.as_ref() {
@@ -846,12 +1032,11 @@ impl SpaceLensApp {
         ) else {
             return; // 用户取消
         };
-        if self
-            .state
-            .start_export_to(std::path::Path::new(&path), fmt)
-        {
-            self.state
-                .note(crate::app::ToastKind::Info, crate::i18n::t(crate::i18n::Key::ExportingBackground));
+        if self.state.start_export_to(std::path::Path::new(&path), fmt) {
+            self.state.note(
+                crate::app::ToastKind::Info,
+                crate::i18n::t(crate::i18n::Key::ExportingBackground),
+            );
         }
     }
 
@@ -895,16 +1080,7 @@ impl SpaceLensApp {
                 _ => None,
             })
         });
-        let (
-            esc,
-            f5,
-            shift,
-            ctrl_c,
-            right,
-            left,
-            has_menu,
-            filter_focused,
-        ) = ctx.input(|i| {
+        let (esc, f5, shift, ctrl_c, right, left, has_menu, filter_focused) = ctx.input(|i| {
             (
                 i.key_pressed(egui::Key::Escape),
                 i.key_pressed(egui::Key::F5),
@@ -1036,9 +1212,7 @@ impl SpaceLensApp {
                 if mode == "menu" {
                     // 原型 `#menu`：选中 Users 并在 (430,240) 打开右键菜单。
                     let target = self.ui.selected;
-                    self.ui
-                        .menu
-                        .open_context(egui::pos2(430.0, 240.0), target);
+                    self.ui.menu.open_context(egui::pos2(430.0, 240.0), target);
                 }
             }
             _ => {}
@@ -1096,7 +1270,8 @@ impl SpaceLensApp {
             if key == egui::Key::A {
                 if ctrl {
                     let first = ids.first().copied();
-                    self.ui.set_selection(tree, ids.iter().copied(), first, first);
+                    self.ui
+                        .set_selection(tree, ids.iter().copied(), first, first);
                     self.ui.scroll_to_selected = true;
                 }
                 continue;
@@ -1127,8 +1302,10 @@ impl SpaceLensApp {
                 let range: Vec<u64> = ids[lo..=hi].to_vec();
                 // Ctrl+Shift：并入现有选择；Shift：替换区间。锚点都保持不变。
                 if ctrl {
-                    let set: HashSet<u64> = self.ui.selection.iter().copied().chain(range).collect();
-                    let merged: Vec<u64> = ids.iter().copied().filter(|x| set.contains(x)).collect();
+                    let set: HashSet<u64> =
+                        self.ui.selection.iter().copied().chain(range).collect();
+                    let merged: Vec<u64> =
+                        ids.iter().copied().filter(|x| set.contains(x)).collect();
                     self.ui.set_selection(tree, merged, Some(ids[target]), None);
                 } else {
                     self.ui.set_selection(tree, range, Some(ids[target]), None);
@@ -1170,8 +1347,10 @@ impl SpaceLensApp {
 
         let show_tm = self.ui.show_treemap;
         let right_w = if show_tm {
-            (content.width() * self.ui.treemap_ratio)
-                .clamp(theme::TREEMAP_MIN_W, content.width() * theme::TREEMAP_MAX_RATIO)
+            (content.width() * self.ui.treemap_ratio).clamp(
+                theme::TREEMAP_MIN_W,
+                content.width() * theme::TREEMAP_MAX_RATIO,
+            )
         } else {
             0.0
         };
@@ -1245,10 +1424,10 @@ impl SpaceLensApp {
             }
             let elapsed = self.state.runtime.elapsed_ms as f64 / 1000.0;
             let dt = (ui.ctx().input(|i| i.stable_dt) as f64).clamp(0.0, 0.1);
-            self.ui.progress_shown = self
-                .ui
-                .progress_anim
-                .sample(self.state.runtime.progress_ratio(), elapsed, dt);
+            self.ui.progress_shown =
+                self.ui
+                    .progress_anim
+                    .sample(self.state.runtime.progress_ratio(), elapsed, dt);
             // 平滑需要连续帧推进（没有新事件时也要重绘）。
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(16));
@@ -1270,7 +1449,8 @@ impl SpaceLensApp {
             crate::ui::progress::BarState::Hidden => {}
             crate::ui::progress::BarState::Determinate(ratio) => {
                 let bar = Rect::from_min_size(rect.min, egui::vec2(rect.width() * ratio, 2.0));
-                ui.painter().rect_filled(bar, Rounding::ZERO, theme::accent());
+                ui.painter()
+                    .rect_filled(bar, Rounding::ZERO, theme::accent());
             }
         }
     }
@@ -1372,11 +1552,7 @@ impl SpaceLensApp {
                 Rounding::same(theme::RADIUS_MENU),
                 Color32::from_black_alpha(40),
             );
-            painter.rect_filled(
-                rect,
-                Rounding::same(theme::RADIUS_MENU),
-                theme::toast_bg(),
-            );
+            painter.rect_filled(rect, Rounding::same(theme::RADIUS_MENU), theme::toast_bg());
             if is_error {
                 painter.rect_stroke(
                     rect,
@@ -1456,6 +1632,24 @@ impl eframe::App for SpaceLensApp {
         dwm::sync(theme::theme());
         self.pump_events(PUMP_LIMIT);
         self.poll_explorer_result();
+        self.poll_delete_result();
+        if self.ui.delete_result.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+        }
+        // 原生 Shell 命令（删除/重命名/移动等）执行后延迟重扫，避免显示陈旧结果。
+        if self
+            .ui
+            .pending_rescan_at
+            .is_some_and(|at| Instant::now() >= at)
+        {
+            self.ui.pending_rescan_at = None;
+            if self.state.view == ViewState::Result {
+                self.rescan_current();
+            }
+        }
+        if let Some(at) = self.ui.pending_rescan_at {
+            ctx.request_repaint_after(at.saturating_duration_since(Instant::now()));
+        }
         // 后台导出：每帧非阻塞收结果；导出中保持重绘以便及时弹完成提示。
         if self.state.poll_export() {
             // 完成/失败都会弹 toast，toast 自身会触发重绘。
@@ -1486,7 +1680,9 @@ impl eframe::App for SpaceLensApp {
         // 筛选模式段数超限：同一段文本只提示一次。
         if !self.ui.filter.trim().is_empty() {
             let parsed = crate::ui::filter::Filter::parse(&self.ui.filter);
-            if parsed.truncated() && self.ui.filter_warned.as_deref() != Some(self.ui.filter.as_str()) {
+            if parsed.truncated()
+                && self.ui.filter_warned.as_deref() != Some(self.ui.filter.as_str())
+            {
                 self.ui.filter_warned = Some(self.ui.filter.clone());
                 self.state.note(
                     crate::app::ToastKind::Info,
@@ -1655,11 +1851,7 @@ mod tests {
     fn expand_level_all_covers_every_expandable_node() {
         let tree = demo_tree();
         let set = expanded_for_level(&tree, 0, ExpandLevel::All);
-        let expected = tree
-            .children
-            .iter()
-            .filter(|kids| !kids.is_empty())
-            .count();
+        let expected = tree.children.iter().filter(|kids| !kids.is_empty()).count();
         assert_eq!(set.len(), expected);
         assert!(set.len() > expanded_for_level(&tree, 0, ExpandLevel::L2).len());
     }
@@ -1684,9 +1876,7 @@ mod tests {
 
     /// 分段控件到排序键的映射（原型 `pct` 也按 size 排序）。
     #[test]
-    fn seg_mode_maps_to_sort_key() {
-
-    }
+    fn seg_mode_maps_to_sort_key() {}
 
     /// S4-21：单位下拉必须覆盖设置支持的全部单位（含 KB），且与 `UnitMode::all()` 一一对应。
     #[test]
@@ -1815,14 +2005,27 @@ mod tests {
         let all = crate::settings::UnitMode::all();
         assert_eq!(u.len(), all.len(), "下拉项数必须等于 UnitMode 数量");
         for (i, unit) in all.iter().enumerate() {
-            assert_eq!(u[i], unit.label(), "第 {i} 个下拉项应映射 UnitMode::{unit:?}");
+            assert_eq!(
+                u[i],
+                unit.label(),
+                "第 {i} 个下拉项应映射 UnitMode::{unit:?}"
+            );
         }
 
         let e = ComboId::Expand.options();
         assert_eq!(e, &["1 级", "2 级", "全部", "全部折叠"]);
-        let levels = [ExpandLevel::L1, ExpandLevel::L2, ExpandLevel::All, ExpandLevel::Collapse];
+        let levels = [
+            ExpandLevel::L1,
+            ExpandLevel::L2,
+            ExpandLevel::All,
+            ExpandLevel::Collapse,
+        ];
         for (i, label) in e.iter().enumerate() {
-            assert_eq!(*label, levels[i].label(), "第 {i} 项文案应与 ExpandLevel 一致");
+            assert_eq!(
+                *label,
+                levels[i].label(),
+                "第 {i} 项文案应与 ExpandLevel 一致"
+            );
         }
     }
 
@@ -2203,5 +2406,4 @@ mod tests {
         assert_eq!(ui.sel_count, 0);
         assert!(ui.selection.is_empty());
     }
-
 }

@@ -17,5 +17,6 @@ pub mod reclaim;
 pub mod report;
 pub mod scan;
 pub mod settings;
+pub mod shell;
 pub mod ui;
 pub mod update;

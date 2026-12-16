@@ -14,10 +14,10 @@
 //! - **导出**：[`AppState::export_result`] → `crate::export::export_tree`，默认写到
 //!   `%USERPROFILE%\Desktop\`，结果以 [`Toast`] 提示。
 //!
-//! # 只读边界（只读边界）
-//! 本模块唯一的写操作是**导出目标文件**（用户可见路径，见 [`AppState::export_result`]）；
-//! 设置写盘在 `crate::settings`（`%APPDATA%/SpaceLens/settings.json`）。
-//! 其余全部为只读枚举：不写注册表、不写被扫描卷、不提权。
+//! # 写操作边界
+//! 本模块自身不写被扫描卷：扫描/浏览/导出都是只读枚举。设置写盘在 `crate::settings`
+//! （`%APPDATA%/SpaceLens/settings.json`）；「删除到回收站」由界面显式确认后交给
+//! `crate::shell`（Shell），CLI/Agent 契约仍是只读。
 //!
 //! # 不 panic
 //! 生产代码路径不使用 `unwrap` / `expect` / 索引越界访问；所有 Win32 调用失败都降级为
@@ -277,12 +277,7 @@ pub fn list_logical_drives() -> Vec<Drive> {
         let mut total = 0u64;
         let mut free_total = 0u64;
         let space_ok = unsafe {
-            GetDiskFreeSpaceExW(
-                wroot.as_ptr(),
-                &mut free_avail,
-                &mut total,
-                &mut free_total,
-            )
+            GetDiskFreeSpaceExW(wroot.as_ptr(), &mut free_avail, &mut total, &mut free_total)
         } != 0;
 
         let mut drive = Drive {
@@ -539,6 +534,8 @@ pub struct AppState {
     pub last_export_dir: Option<PathBuf>,
     /// 本次会话内的扫描历史（最新在前，最多 [`RECENT_SCAN_LIMIT`] 条，**不写盘**）。
     pub recent: Vec<RecentScan>,
+    /// 本次运行内的临时排除路径（「临时排除」写入；**不落盘**，重启清空）。
+    pub session_exclusions: Vec<String>,
     /// 一次性提示（导出/取消/错误）；`None` 或已过期时 UI 不显示。
     pub toast: Option<Toast>,
 }
@@ -550,7 +547,10 @@ impl AppState {
     }
 
     /// 注入自定义 [`DrivesProvider`]（测试 / 未来模拟）。
-    pub fn with_drives(scanner: Arc<dyn Scanner>, drives_provider: Arc<dyn DrivesProvider>) -> Self {
+    pub fn with_drives(
+        scanner: Arc<dyn Scanner>,
+        drives_provider: Arc<dyn DrivesProvider>,
+    ) -> Self {
         let settings = Settings::load_or_default();
         let mut drives = drives_provider.list();
         drives.sort_by(|a, b| a.letter.cmp(&b.letter));
@@ -581,6 +581,7 @@ impl AppState {
             export_busy: false,
             last_export_dir: None,
             recent: Vec::new(),
+            session_exclusions: Vec::new(),
             toast: None,
         }
     }
@@ -652,6 +653,65 @@ impl AppState {
     /// 设置里的默认单位。
     pub fn default_unit(&self) -> crate::settings::UnitMode {
         self.settings.unit
+    }
+
+    // -- 排除列表 -----------------------------------------------------------
+
+    /// 合并「永久排除（设置）」与「临时排除（本会话）」的路径前缀（去重、去尾部斜杠）。
+    pub fn exclusion_prefixes(&self) -> Vec<String> {
+        let mut out: Vec<String> =
+            Vec::with_capacity(self.settings.excluded_paths.len() + self.session_exclusions.len());
+        for p in self
+            .settings
+            .excluded_paths
+            .iter()
+            .chain(self.session_exclusions.iter())
+        {
+            let p = p.trim().trim_end_matches(['\\', '/']);
+            if p.is_empty() || out.iter().any(|q| q.eq_ignore_ascii_case(p)) {
+                continue;
+            }
+            out.push(p.to_string());
+        }
+        out
+    }
+
+    /// 加入一条**临时**排除路径；返回是否有变化（不落盘）。
+    pub fn add_session_exclusion(&mut self, path: &str) -> bool {
+        let path = path.trim().trim_end_matches(['\\', '/']);
+        if path.is_empty() || self.settings.is_excluded(path) {
+            return false;
+        }
+        if self
+            .session_exclusions
+            .iter()
+            .any(|p| crate::model::path_is_under(path, p))
+        {
+            return false;
+        }
+        self.session_exclusions.push(path.to_string());
+        true
+    }
+
+    /// 当前是否存在任何排除路径。
+    pub fn has_exclusions(&self) -> bool {
+        !self.settings.excluded_paths.is_empty() || !self.session_exclusions.is_empty()
+    }
+
+    /// 按当前树的汇总口径重新生成 [`ScanSummary`]（排除剪枝后调用）。
+    pub fn recompute_summary(&mut self) {
+        let Some(tree) = self.tree.as_mut() else {
+            return;
+        };
+        let old = tree.summary.clone();
+        let mut summary = crate::scan::ctx::summarize(old.mode, old.elapsed_ms, tree, old.skipped);
+        summary.pruned_nodes = old.pruned_nodes;
+        summary.pruned_bytes = old.pruned_bytes;
+        summary.pruned_alloc = old.pruned_alloc;
+        summary.mft_records = old.mft_records;
+        summary.mft_batches = old.mft_batches;
+        tree.summary = summary.clone();
+        self.summary = Some(summary);
     }
 
     // -- 扫描 ---------------------------------------------------------------
@@ -805,7 +865,11 @@ impl AppState {
             ScanEvent::Batch { total_files, .. } => {
                 self.runtime.files_seen = total_files;
             }
-            ScanEvent::Done { tree, summary } => {
+            ScanEvent::Done {
+                mut tree,
+                mut summary,
+            } => {
+                apply_exclusions_to(&mut tree, &mut summary, &self.exclusion_prefixes());
                 self.runtime.elapsed_ms = summary.elapsed_ms;
                 self.root_label = tree.root_label.clone();
                 self.push_recent(RecentScan {
@@ -854,7 +918,7 @@ impl AppState {
                 if let Some(at) = self.runtime.cancel_requested_at {
                     self.runtime.cancel_latency_ms = Some(at.elapsed().as_millis() as u64);
                 }
-                if let Some(tree) = partial {
+                if let Some(mut tree) = partial {
                     // 部分结果可浏览：沿用树自带摘要，缺失字段用运行时数据补齐。
                     let mut summary = tree.summary.clone();
                     if summary.elapsed_ms == 0 {
@@ -868,6 +932,7 @@ impl AppState {
                             summary.files = root.files;
                         }
                     }
+                    apply_exclusions_to(&mut tree, &mut summary, &self.exclusion_prefixes());
                     self.root_label = tree.root_label.clone();
                     self.push_recent(RecentScan {
                         root: tree.root_label.clone(),
@@ -921,10 +986,9 @@ impl AppState {
         if let Some(text) = &self.runtime.error_text {
             return Some(text.clone());
         }
-        self.runtime
-            .error
-            .as_ref()
-            .map(|(kind, detail)| compose_error_text(*kind, detail, self.runtime.started_reason.as_deref()))
+        self.runtime.error.as_ref().map(|(kind, detail)| {
+            compose_error_text(*kind, detail, self.runtime.started_reason.as_deref())
+        })
     }
 
     /// 提示条文案（与 [`Self::status_error_text`] 同义）。
@@ -959,7 +1023,11 @@ impl AppState {
                 let mut text = if self.runtime.cancelled {
                     crate::tf!(crate::i18n::Key::StoppedPartialElapsed, elapsed = elapsed)
                 } else {
-                    crate::tf!(crate::i18n::Key::ScanElapsedSkipped, elapsed = elapsed, skipped = summary.skipped)
+                    crate::tf!(
+                        crate::i18n::Key::ScanElapsedSkipped,
+                        elapsed = elapsed,
+                        skipped = summary.skipped
+                    )
                 };
                 if let Some(reason) = self
                     .runtime
@@ -1116,7 +1184,10 @@ impl AppState {
             return false;
         }
         let Some(tree) = self.tree.clone() else {
-            self.note(ToastKind::Error, crate::i18n::t(crate::i18n::Key::NoExportableResult));
+            self.note(
+                ToastKind::Error,
+                crate::i18n::t(crate::i18n::Key::NoExportableResult),
+            );
             return false;
         };
         let nodes = tree.entries.len();
@@ -1135,12 +1206,19 @@ impl AppState {
                         elapsed_ms: t0.elapsed().as_millis() as u64,
                     })
                     .map_err(|e| {
-                        crate::tf!(crate::i18n::Key::ExportFailed, e = e, path = worker_path.display())
+                        crate::tf!(
+                            crate::i18n::Key::ExportFailed,
+                            e = e,
+                            path = worker_path.display()
+                        )
                     });
                 let _ = tx.send(res);
             });
         if let Err(e) = spawn {
-            self.note(ToastKind::Error, crate::tf!(crate::i18n::Key::ExportThreadFailed, e = e));
+            self.note(
+                ToastKind::Error,
+                crate::tf!(crate::i18n::Key::ExportThreadFailed, e = e),
+            );
             return false;
         }
         self.export_job = Some(ExportJob {
@@ -1183,7 +1261,10 @@ impl AppState {
                 );
             }
             Ok(Err(msg)) => self.note(ToastKind::Error, msg),
-            Err(_) => self.note(ToastKind::Error, crate::i18n::t(crate::i18n::Key::ExportAborted)),
+            Err(_) => self.note(
+                ToastKind::Error,
+                crate::i18n::t(crate::i18n::Key::ExportAborted),
+            ),
         }
         true
     }
@@ -1278,7 +1359,9 @@ fn unique_path(path: PathBuf) -> PathBuf {
 #[cfg(windows)]
 fn detect_admin() -> bool {
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
-    use windows_sys::Win32::Security::{GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY};
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
+    };
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
     unsafe {
@@ -1303,6 +1386,24 @@ fn detect_admin() -> bool {
 #[cfg(not(windows))]
 fn detect_admin() -> bool {
     false
+}
+
+/// 对刚完成的扫描结果应用排除列表，并按剪枝后的树重算摘要。
+///
+/// 没有排除项 / 没有命中时保持原摘要不变（避免每次扫描都多一次 O(n) 汇总）。
+fn apply_exclusions_to(tree: &mut Tree, summary: &mut ScanSummary, prefixes: &[String]) {
+    if prefixes.is_empty() || tree.prune_paths(prefixes).is_empty() {
+        return;
+    }
+    let old = summary.clone();
+    let mut next = crate::scan::ctx::summarize(old.mode, old.elapsed_ms, tree, old.skipped);
+    next.pruned_nodes = old.pruned_nodes;
+    next.pruned_bytes = old.pruned_bytes;
+    next.pruned_alloc = old.pruned_alloc;
+    next.mft_records = old.mft_records;
+    next.mft_batches = old.mft_batches;
+    tree.summary = next.clone();
+    *summary = next;
 }
 
 // ---------------------------------------------------------------------------
@@ -1445,9 +1546,49 @@ mod tests {
         assert!(out.terminal);
         assert_eq!(state.view, ViewState::Result);
         assert!(state.tree.is_some());
-        assert!(state.runtime.handle.is_none(), "完成后句柄必须释放（按钮复位）");
+        assert!(
+            state.runtime.handle.is_none(),
+            "完成后句柄必须释放（按钮复位）"
+        );
         assert_eq!(state.root_label, "C:\\test");
         assert_eq!(state.runtime.elapsed_ms, 1_234);
+    }
+
+    #[test]
+    fn done_applies_temporary_and_permanent_exclusions() {
+        let tree = sample_tree();
+        let (mut state, _) = scripted(vec![ScanEvent::Done {
+            tree,
+            summary: sample_summary(),
+        }]);
+        state.session_exclusions.push("C:\\test\\a".to_string());
+        state
+            .settings
+            .excluded_paths
+            .push("C:\\test\\y.bin".to_string());
+        state.request_scan("C:\\test".to_string(), ScanMode::Directory);
+        state.pump_events(PUMP_LIMIT);
+
+        let tree = state.tree.as_ref().expect("结果必须保留");
+        assert_eq!(tree.entries.len(), 1, "a 与 y.bin 都应被排除");
+        assert_eq!(tree.entries[0].size, 0);
+        let summary = state.summary.as_ref().expect("摘要必须存在");
+        assert_eq!(summary.files, 0);
+        assert_eq!(summary.bytes, 0);
+    }
+
+    #[test]
+    fn exclusion_prefixes_merges_and_deduplicates() {
+        let (mut state, _) = scripted(vec![]);
+        state.settings.excluded_paths.push("C:\\Temp\\".to_string());
+        state.session_exclusions.push("c:\\temp".to_string());
+        state.session_exclusions.push("D:\\Cache".to_string());
+        let prefixes = state.exclusion_prefixes();
+        assert_eq!(
+            prefixes,
+            vec!["C:\\Temp".to_string(), "D:\\Cache".to_string()]
+        );
+        assert!(state.has_exclusions());
     }
 
     // ---- 错误态 ----
@@ -1531,10 +1672,7 @@ mod tests {
         assert!(state.runtime.cancelled);
         assert_eq!(state.view, ViewState::Result, "部分结果必须可浏览");
         assert!(state.tree.is_some());
-        assert_eq!(
-            state.summary.as_ref().map(|s| s.elapsed_ms),
-            Some(2_000)
-        );
+        assert_eq!(state.summary.as_ref().map(|s| s.elapsed_ms), Some(2_000));
         assert!(state.runtime.handle.is_none(), "取消后句柄释放（按钮复位）");
         assert!(state.runtime.cancel_latency_ms.is_some());
         let status = state.scan_status_text().expect("结果态应有摘要");
@@ -1738,7 +1876,10 @@ mod tests {
         assert_eq!(mk(Duration::from_secs(5)).relative_label(), "刚刚");
         assert_eq!(mk(Duration::from_secs(180)).relative_label(), "3 分钟前");
         assert_eq!(mk(Duration::from_secs(7_200)).relative_label(), "2 小时前");
-        assert_eq!(mk(Duration::from_secs(3 * 86_400)).relative_label(), "3 天前");
+        assert_eq!(
+            mk(Duration::from_secs(3 * 86_400)).relative_label(),
+            "3 天前"
+        );
     }
 
     // ---- 导出 ----
@@ -1824,7 +1965,9 @@ mod tests {
     #[test]
     fn export_without_result_returns_readable_error() {
         let (mut state, _) = scripted(vec![]);
-        let err = state.export_result(ExportFormat::Json).expect_err("没有结果必须失败");
+        let err = state
+            .export_result(ExportFormat::Json)
+            .expect_err("没有结果必须失败");
         assert!(err.contains("没有可导出的扫描结果"), "{err}");
         assert!(state.toast_text().is_some_and(|t| t.contains("没有可导出")));
     }
@@ -1836,7 +1979,9 @@ mod tests {
 
         let json_path = temp_export_path("app-export-test.json");
         let _ = std::fs::remove_file(&json_path);
-        let out = state.export_to(&json_path, ExportFormat::Json).expect("JSON 导出应成功");
+        let out = state
+            .export_to(&json_path, ExportFormat::Json)
+            .expect("JSON 导出应成功");
         assert_eq!(out, json_path);
         assert!(json_path.is_file());
 
@@ -1876,7 +2021,9 @@ mod tests {
         state.tree = Some(sample_tree());
         // Windows 上 `?` 是非法文件名，`File::create` 必然失败。
         let bad = PathBuf::from("Z:\\spacelens-no-such-volume\\x.json");
-        let err = state.export_to(&bad, ExportFormat::Json).expect_err("非法路径应失败");
+        let err = state
+            .export_to(&bad, ExportFormat::Json)
+            .expect_err("非法路径应失败");
         assert!(err.contains("导出失败"), "{err}");
     }
 
@@ -1937,7 +2084,10 @@ mod tests {
             "{name}"
         );
         assert!(name.ends_with(".csv"), "{name}");
-        assert!(path.to_string_lossy().contains("test") || name.contains("C"), "{name}");
+        assert!(
+            path.to_string_lossy().contains("test") || name.contains("C"),
+            "{name}"
+        );
     }
 
     // ---- 端到端（真实引擎，不 mock） ----
@@ -2179,8 +2329,16 @@ mod tests {
         state.push_recent(mk("D:\\Work", 42, true)); // 被取消：不可作为分母
 
         assert_eq!(state.known_total_for("C:\\"), Some(500));
-        assert_eq!(state.known_total_for("c:"), Some(500), "大小写与尾部分隔符应归一");
-        assert_eq!(state.known_total_for("D:\\Work"), None, "已取消的记录不能当分母");
+        assert_eq!(
+            state.known_total_for("c:"),
+            Some(500),
+            "大小写与尾部分隔符应归一"
+        );
+        assert_eq!(
+            state.known_total_for("D:\\Work"),
+            None,
+            "已取消的记录不能当分母"
+        );
         assert_eq!(state.known_total_for("E:\\"), None);
     }
 
@@ -2197,9 +2355,9 @@ mod tests {
                 reason: None,
             },
             ScanEvent::Progress {
-                entries_done: 11,       // 无历史分母时的「顶层目录完成数」
+                entries_done: 11, // 无历史分母时的「顶层目录完成数」
                 entries_total: Some(15),
-                items_done: 667_806,    // 真实条目数
+                items_done: 667_806, // 真实条目数
                 files: 500_000,
                 bytes: 1_000,
                 elapsed_ms: 15_978,

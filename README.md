@@ -22,12 +22,12 @@ Free for personal and other noncommercial use. Commercial or organizational use 
 | Treemap | Squarified layout; click to select, double-click to drill down, breadcrumb navigation, draggable splitter. |
 | Filtering | Wildcards, extensions, and substrings combined as a union; ancestors expand automatically, matches are highlighted, `Esc` clears. |
 | Export | The GUI "Export CSV" action and CLI `--csv` produce the legacy 8-column CSV; use CLI `--out` when you need `path_abs`, `reclaim_class`, and the matching JSON report. CSV is UTF-8 with BOM. |
-| Context menu | Built-in read-only menu in both the table and the treemap: reveal in Explorer, copy path/name. |
+| Context menu | Built-in menu in both the table and the treemap: reveal in Explorer, copy path/name, temporary/permanent exclusion (permanent entries are saved to settings), delete to the Recycle Bin (native confirmation first), and the native Windows Shell menu. |
 | Localization | 15 UI languages selected from the system UI language (`SPACELENS_LANG` overrides). |
 | Portable mode | Drop a `DiskGeekX.portable` marker next to the EXE and settings are written beside it. |
 | Auto-update | Background check at startup (24-hour throttle) or a manual check → download → SHA-256 verification → in-place EXE replacement on restart. The previous version is kept as `.old` for manual rollback; if the program folder is not writable, the app falls back to a manual download. |
 
-**Write boundary**: scanning and browsing never modify the scanned entries. The app provides no delete, move, or rename; `Delete` neither removes items nor opens a native Shell menu with file operations. Exports, settings, and diagnostics still write their own output files.
+**Write boundary**: scanning and browsing never modify the scanned entries. The **GUI** context menu can, after an explicit user confirmation, move one item to the Recycle Bin or run a command from the native Windows Shell menu. The **CLI / Agent contract remains read-only**: no delete, move, or rename is exposed there. Exports, settings, and diagnostics still write their own output files.
 
 ## Building
 
@@ -82,7 +82,7 @@ DiskGeekX.exe --check-update <OUT.json>              # check for updates, write 
 Exit codes: `0` success / `1` runtime error / `2` bad arguments / `3` cancelled. Detailed argument errors are written to `%TEMP%\spacelens-cli-error.txt`.
 
 CSV (`--out`) columns: `id,parent,name,size,alloc,files,mtime,attrs,path_abs,reclaim_class`. Even when scanning a relative directory, `path_abs` and the report's `target_abs` are absolute; `target` preserves the original argument.
-`reclaim_class` is a factual classification based on path and file name (`system_protected` / `cache` / `temp` / `log` / `installer` / `large_old` / `unknown`). It is **reference material for cleanup tools, not a deletion recommendation**; this program has no delete capability.
+`reclaim_class` is a factual classification based on path and file name (`system_protected` / `cache` / `temp` / `log` / `installer` / `large_old` / `unknown`). It is **reference material for cleanup tools, not a deletion recommendation**; the CLI has no delete capability (only the GUI can delete, with confirmation).
 
 The full contract for AI agents (report fields, `reclaim_class` semantics, parent/child de-duplication, and the hard gate that deletion requires user confirmation) is in **[AGENTS.md](AGENTS.md)**.
 

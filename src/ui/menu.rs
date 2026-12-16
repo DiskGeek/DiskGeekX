@@ -2,9 +2,11 @@
 //!
 //! 布局：`#menu` 区块（`.menu` / `.mi` / `.msep` / `.mi.danger` / `.mi.disabled`）。
 //!
-//! # MVP 只读边界（只读边界，硬性）
-//! 排除、回收站和更多 Windows 命令均禁用，不分发文件操作。
-//! 「在资源管理器中打开」「复制完整路径/名称」为只读操作。
+//! # 动作边界
+//! 「在资源管理器中打开」「复制完整路径/名称」是只读操作；
+//! 「临时/永久排除」只影响结果视图（永久项写入设置）；
+//! 「删除到回收站」和「更多 Windows 命令」会交给 Shell 执行，**必须先经用户确认**
+//! （删除有原生确认框；原生菜单由 Explorer 自己处理确认）。
 
 use egui::{Align2, Color32, Id, Pos2, Rect, Rounding, Sense, Stroke, Vec2};
 
@@ -35,7 +37,6 @@ pub struct ContextMenu {
     pub target_id: Option<u64>,
 }
 
-
 impl MenuState {
     pub fn any_open(&self) -> bool {
         self.context.is_some()
@@ -52,7 +53,6 @@ impl MenuState {
     pub fn open_context(&mut self, pos: Pos2, target_id: Option<u64>) {
         self.context = Some(ContextMenu { pos, target_id });
     }
-
 }
 
 // ---------- 菜单项模型 ----------
@@ -141,6 +141,10 @@ enum Act {
     CopyName,
     Expand,
     RefreshBranch,
+    ExcludeTemp,
+    ExcludePermanent,
+    Delete,
+    MoreCommands,
 }
 
 /// 绘制右键菜单。由 `SpaceLensApp::update` 每帧调用。
@@ -156,7 +160,11 @@ pub fn show(app: &mut SpaceLensApp, ctx: &egui::Context) {
     let context_open = app.ui.menu.context.as_ref().map(|c| (c.pos, c.target_id));
     if let Some((pos, target_id)) = context_open {
         let idx = match (&app.state.tree, target_id) {
-            (Some(tree), Some(id)) => tree.entries.iter().position(|e| e.id == id).map(|i| i as u32),
+            (Some(tree), Some(id)) => tree
+                .entries
+                .iter()
+                .position(|e| e.id == id)
+                .map(|i| i as u32),
             _ => None,
         };
         let has_children = match (&app.state.tree, idx) {
@@ -183,16 +191,27 @@ pub fn show(app: &mut SpaceLensApp, ctx: &egui::Context) {
         }
         return;
     }
-
 }
 
-/// 原型 `openMenu()` 的项顺序（严格照抄），另按 A8 把破坏性项设为禁用态。
+/// 原型 `openMenu()` 的项顺序；破坏性项（删除）用危险色，执行前弹原生确认。
 fn context_items(has_children: bool) -> Vec<Item> {
     let mut items = vec![
-        Item::row(crate::i18n::t(crate::i18n::Key::OpenInExplorer), None, MenuIcon::Open),
+        Item::row(
+            crate::i18n::t(crate::i18n::Key::OpenInExplorer),
+            None,
+            MenuIcon::Open,
+        ),
         Item::Sep,
-        Item::row(crate::i18n::t(crate::i18n::Key::CopyFullPath), Some("Ctrl+C"), MenuIcon::Copy),
-        Item::row(crate::i18n::t(crate::i18n::Key::CopyName), None, MenuIcon::Copy),
+        Item::row(
+            crate::i18n::t(crate::i18n::Key::CopyFullPath),
+            Some("Ctrl+C"),
+            MenuIcon::Copy,
+        ),
+        Item::row(
+            crate::i18n::t(crate::i18n::Key::CopyName),
+            None,
+            MenuIcon::Copy,
+        ),
         Item::Sep,
     ];
     // 「展开子树」「重新扫描」对文件/空目录禁用（原型 `isFileGroup ? 'disabled' : ''`）。
@@ -216,33 +235,33 @@ fn context_items(has_children: bool) -> Vec<Item> {
         leaf_kind,
     ));
     items.push(Item::Sep);
-    // A8：三项破坏性操作一律禁用占位（点击只提示「本轮未实现，已后置」）。
     items.push(Item::row_kind(
         crate::i18n::t(crate::i18n::Key::ExcludeTemp),
         None,
         MenuIcon::Exclude,
-        ItemKind::Disabled,
+        ItemKind::Normal,
     ));
     items.push(Item::row_kind(
         crate::i18n::t(crate::i18n::Key::ExcludePermanent),
         None,
         MenuIcon::Exclude,
-        ItemKind::Disabled,
+        ItemKind::Normal,
     ));
     items.push(Item::Sep);
+    // 删除是不可逆感最强的操作：用危险色，且动作前弹原生确认框。
     items.push(Item::row_kind(
         crate::i18n::t(crate::i18n::Key::DeleteToRecycleBin),
         None,
         MenuIcon::Trash,
-        ItemKind::Disabled,
+        ItemKind::Danger,
     ));
     items.push(Item::Sep);
-    // 原生 Shell 菜单包含删除、重命名和移动；只读版本不调用它。
+    // 原生 Shell 菜单包含重命名、移动、属性等命令；点击时按光标位置弹出。
     items.push(Item::row_kind(
         crate::i18n::t(crate::i18n::Key::MoreCommands),
         None,
         MenuIcon::More,
-        ItemKind::Disabled,
+        ItemKind::Normal,
     ));
     items
 }
@@ -258,12 +277,12 @@ fn context_act(index: usize) -> Option<Act> {
         Some(Act::Expand),
         Some(Act::RefreshBranch),
         None,
+        Some(Act::ExcludeTemp),
+        Some(Act::ExcludePermanent),
         None,
+        Some(Act::Delete),
         None,
-        None,
-        None,
-        None,
-        None,
+        Some(Act::MoreCommands),
     ];
     ORDER.get(index).copied().flatten()
 }
@@ -307,6 +326,26 @@ fn run_context_act(app: &mut SpaceLensApp, ctx: &egui::Context, idx: Option<u32>
                 app.refresh_branch(i);
             }
         }
+        Act::ExcludeTemp => {
+            if let Some(i) = idx {
+                app.exclude_entry(i, false);
+            }
+        }
+        Act::ExcludePermanent => {
+            if let Some(i) = idx {
+                app.exclude_entry(i, true);
+            }
+        }
+        Act::Delete => {
+            if let Some(i) = idx {
+                app.delete_entry(ctx, i);
+            }
+        }
+        Act::MoreCommands => {
+            if let Some(i) = idx {
+                app.more_windows_commands(i);
+            }
+        }
     }
 }
 
@@ -331,8 +370,8 @@ fn draw_menu(ctx: &egui::Context, pos: Pos2, items: &[Item]) -> (Rect, Option<us
             }
         }
     }
-    let width = (ITEM_PAD_X * 2.0 + ICON_W + ICON_GAP + max_label + 18.0 + max_short + 8.0)
-        .max(MENU_MIN_W);
+    let width =
+        (ITEM_PAD_X * 2.0 + ICON_W + ICON_GAP + max_label + 18.0 + max_short + 8.0).max(MENU_MIN_W);
     let height: f32 = items.iter().map(Item::height).sum::<f32>() + MENU_PAD * 2.0;
 
     let screen = ctx.screen_rect();
@@ -383,20 +422,14 @@ fn draw_menu(ctx: &egui::Context, pos: Pos2, items: &[Item]) -> (Rect, Option<us
                         y += SEP_H;
                     }
                     item @ Item::Row {
-                        label,
-                        icon,
-                        kind,
-                        ..
+                        label, icon, kind, ..
                     } => {
                         let row = Rect::from_min_size(
                             egui::pos2(rect.left() + MENU_PAD, y),
                             Vec2::new(rect.width() - MENU_PAD * 2.0, ITEM_H),
                         );
-                        let resp = ui.interact(
-                            row,
-                            Id::new(("spacelens-menu-item", i)),
-                            Sense::click(),
-                        );
+                        let resp =
+                            ui.interact(row, Id::new(("spacelens-menu-item", i)), Sense::click());
                         let disabled = *kind == ItemKind::Disabled;
                         if resp.hovered() && !disabled {
                             let bg = if *kind == ItemKind::Danger {
@@ -409,9 +442,7 @@ fn draw_menu(ctx: &egui::Context, pos: Pos2, items: &[Item]) -> (Rect, Option<us
                         let (fg, icon_color) = match kind {
                             ItemKind::Normal => (theme::text(), theme::text_2()),
                             ItemKind::Danger => (theme::red(), theme::red()),
-                            ItemKind::Disabled => {
-                                (theme::text_disabled(), theme::text_disabled())
-                            }
+                            ItemKind::Disabled => (theme::text_disabled(), theme::text_disabled()),
                         };
                         let icon_rect = Rect::from_center_size(
                             egui::pos2(row.left() + ITEM_PAD_X + ICON_W * 0.5, row.center().y),
@@ -501,25 +532,37 @@ mod tests {
             ]
         );
         assert_eq!(context_act(0), Some(Act::Open));
-        assert_eq!(context_act(11), None);
+        assert_eq!(context_act(11), Some(Act::Delete));
     }
 
     #[test]
-    fn destructive_items_are_disabled_for_readonly_mvp() {
+    fn destructive_items_are_enabled_and_dispatched() {
         let items = context_items(true);
-        let mut disabled = Vec::new();
-        for item in &items {
-            if let Item::Row { label, kind, .. } = item {
-                if *kind == ItemKind::Disabled {
-                    disabled.push(*label);
+        for (idx, label, want) in [
+            (8, "临时排除", ItemKind::Normal),
+            (9, "永久排除", ItemKind::Normal),
+            (11, "删除到回收站", ItemKind::Danger),
+            (13, "更多 Windows 命令", ItemKind::Normal),
+        ] {
+            match &items[idx] {
+                Item::Row { label: l, kind, .. } => {
+                    assert_eq!(*l, label);
+                    assert_eq!(*kind, want);
                 }
+                Item::Sep => panic!("{label} 必须是菜单行"),
             }
+            assert!(items[idx].dispatchable(), "{label} 必须可点击");
+            assert!(!context_item_disabled(idx), "{label} 不应再置灰");
+            assert!(context_act(idx).is_some(), "{label} 必须绑定动作");
         }
-        assert_eq!(
-            disabled,
-            vec!["临时排除", "永久排除", "删除到回收站", "更多 Windows 命令"],
-            "A8：破坏性项必须禁用占位"
-        );
+        // 删除用危险色（红字），其余是普通项。
+        assert!(matches!(
+            items[11],
+            Item::Row {
+                kind: ItemKind::Danger,
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -545,7 +588,11 @@ mod tests {
     fn open_in_explorer_has_no_enter_hint() {
         let items = context_items(true);
         let open = items.first().expect("菜单至少有一项");
-        assert_eq!(open.shortcut(), None, "「在资源管理器中打开」不应再显示快捷键");
+        assert_eq!(
+            open.shortcut(),
+            None,
+            "「在资源管理器中打开」不应再显示快捷键"
+        );
         assert_ne!(open.shortcut(), Some("Enter"), "S4-08：Enter 提示必须移除");
         match open {
             Item::Row { label: l, kind, .. } => {
@@ -562,14 +609,15 @@ mod tests {
         assert_eq!(ctrl_c, Some("Ctrl+C"));
     }
 
-    /// A15 / S4-10：禁用项不产生动作（绘制用 `Sense::hover()`、分发处直接拦下）。
+    /// A15 / S4-10：禁用项不产生动作（空目录的展开/重扫仍禁用）。
     #[test]
     fn disabled_menu_items_do_not_dispatch() {
         let items = context_items(true);
+        // 有子项的目录：全部动作可用（破坏性项现在已启用）。
         for idx in [8, 9, 11, 13] {
-            assert!(!items[idx].dispatchable());
-            assert!(context_item_disabled(idx));
-            assert_eq!(context_act(idx), None, "禁用项不得绑定动作");
+            assert!(items[idx].dispatchable());
+            assert!(!context_item_disabled(idx));
+            assert!(context_act(idx).is_some());
         }
         assert_eq!(items[11].shortcut(), None, "不再提供删除快捷键");
         assert_eq!(context_act(2), Some(Act::CopyPath));
@@ -600,5 +648,4 @@ mod tests {
             "不应再出现「刷新此分支」"
         );
     }
-
 }

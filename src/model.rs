@@ -56,6 +56,48 @@ pub struct PruneStats {
     pub alloc: u64,
 }
 
+/// 从结果树中剔除的子树统计（排除路径用）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ExcludeStats {
+    /// 被剔除的条目数（含子树中的目录节点）。
+    pub nodes: u64,
+    /// 被剔除的逻辑字节数。
+    pub bytes: u64,
+    /// 被剔除的分配字节数。
+    pub alloc: u64,
+}
+
+impl ExcludeStats {
+    pub fn is_empty(&self) -> bool {
+        self.nodes == 0
+    }
+}
+
+/// 判断 `path` 是否等于 `prefix` 或位于其下（大小写不敏感，容忍尾部分隔符）。
+///
+/// 按路径分隔符判定边界，因此 `C:\\Windows\\Temp2` **不会**被 `C:\\Windows\\Temp` 误命中。
+pub fn path_is_under(path: &str, prefix: &str) -> bool {
+    let p = prefix.trim().trim_end_matches(['\\', '/']);
+    if p.is_empty() {
+        return false;
+    }
+    let t = path.trim().trim_end_matches(['\\', '/']);
+    if t.len() < p.len() {
+        return false;
+    }
+    // 前缀可能在多字节字符中间被截断；`get` 同时挡掉非法边界。
+    let Some(head) = t.get(..p.len()) else {
+        return false;
+    };
+    if !head.eq_ignore_ascii_case(p) {
+        return false;
+    }
+    if t.len() == p.len() {
+        return true;
+    }
+    matches!(t.as_bytes()[p.len()], b'\\' | b'/')
+}
+
 /// 整棵扫描结果。
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Tree {
@@ -182,6 +224,155 @@ impl Tree {
         self.children = new_children;
         self.pruned = stats;
         stats
+    }
+
+    /// 剔除一组绝对路径命中的子树（`prefix` 等于该路径或为其上级）。
+    ///
+    /// 用于「永久排除 / 临时排除」：命中项连同整棵子树一起移除，然后重新汇总，
+    /// 因此父目录的大小/文件数不会继续包含被排除的部分。返回被剔除的统计。
+    ///
+    /// 与 [`Tree::prune_metafiles`] 一致：只从根可达的节点开始匹配，**保留**不可达的
+    /// 孤儿记录（它们真实占用磁盘，不能因为排除操作凭空消失）。
+    pub fn prune_paths(&mut self, prefixes: &[String]) -> ExcludeStats {
+        let root = self.root_label.trim_end_matches(['\\', '/']).to_string();
+        if root.is_empty() || self.entries.is_empty() {
+            return ExcludeStats::default();
+        }
+        // 排除根本身等价于「不要结果」，按根不可排除处理（`C:` 会命中其下所有路径）。
+        let prefixes: Vec<&str> = prefixes
+            .iter()
+            .map(|p| p.trim().trim_end_matches(['\\', '/']))
+            .filter(|p| !p.is_empty() && !p.eq_ignore_ascii_case(&root))
+            .collect();
+        if prefixes.is_empty() {
+            return ExcludeStats::default();
+        }
+
+        let n = self.entries.len();
+        let mut removed = vec![false; n];
+        let mut visited = vec![false; n];
+        let mut stats = ExcludeStats::default();
+        let mut path = String::new();
+        // 显式栈：Enter 带「进入前的路径长度」，Leave 负责还原路径。
+        enum Step {
+            Enter(u32, usize),
+            Leave(usize),
+        }
+        let mut stack = vec![Step::Enter(0, 0)];
+        while let Some(step) = stack.pop() {
+            match step {
+                Step::Leave(restore) => path.truncate(restore),
+                Step::Enter(node, restore) => {
+                    path.truncate(restore);
+                    let idx = node as usize;
+                    if idx >= n || visited[idx] {
+                        continue;
+                    }
+                    visited[idx] = true;
+                    if node == 0 {
+                        path.push_str(&root);
+                    } else if !self.entries[idx].name.is_empty() {
+                        if !path.is_empty() {
+                            path.push('\\');
+                        }
+                        path.push_str(&self.entries[idx].name);
+                    }
+                    // 根自身永远保留：排除列表里出现 `C:\` 不应把整棵树清空。
+                    let matched = node != 0 && prefixes.iter().any(|p| path_is_under(&path, p));
+                    stack.push(Step::Leave(restore));
+                    if matched {
+                        let mut sub = vec![node];
+                        while let Some(i) = sub.pop() {
+                            if removed[i as usize] {
+                                continue;
+                            }
+                            removed[i as usize] = true;
+                            stats.nodes += 1;
+                            for &k in &self.children[i as usize] {
+                                sub.push(k);
+                            }
+                        }
+                        stats.bytes = stats.bytes.saturating_add(self.entries[idx].size);
+                        stats.alloc = stats.alloc.saturating_add(self.entries[idx].alloc);
+                        continue;
+                    }
+                    for &kid in self.children[idx].iter().rev() {
+                        stack.push(Step::Enter(kid, path.len()));
+                    }
+                }
+            }
+        }
+
+        if stats.is_empty() {
+            return stats;
+        }
+        self.rebuild_without(&removed);
+        stats
+    }
+
+    /// 剔除 `idx` 这一棵子树（右键「临时/永久排除」的即时生效路径）。
+    ///
+    /// 根节点（下标 0）不可排除，返回空统计且不修改树。
+    pub fn prune_subtree(&mut self, idx: u32) -> ExcludeStats {
+        let n = self.entries.len();
+        if idx == 0 || idx as usize >= n {
+            return ExcludeStats::default();
+        }
+        let mut removed = vec![false; n];
+        let mut stats = ExcludeStats::default();
+        let mut stack = vec![idx];
+        while let Some(i) = stack.pop() {
+            if removed[i as usize] {
+                continue;
+            }
+            removed[i as usize] = true;
+            stats.nodes += 1;
+            for &k in &self.children[i as usize] {
+                stack.push(k);
+            }
+        }
+        stats.bytes = self.entries[idx as usize].size;
+        stats.alloc = self.entries[idx as usize].alloc;
+        self.rebuild_without(&removed);
+        stats
+    }
+
+    /// 按 `removed` 掩码重建 `entries` / `children`，并重新汇总。
+    fn rebuild_without(&mut self, removed: &[bool]) {
+        let n_old = self.entries.len();
+        let mut map: Vec<Option<u32>> = vec![None; n_old];
+        let mut old_of_new: Vec<u32> = Vec::with_capacity(n_old);
+        let mut new_entries: Vec<Entry> = Vec::with_capacity(n_old);
+
+        for old in 0..n_old {
+            if removed.get(old).copied().unwrap_or(false) {
+                continue;
+            }
+            let mut cloned = self.entries[old].clone();
+            cloned.parent = None; // 第 2 步按映射修正
+            map[old] = Some(new_entries.len() as u32);
+            old_of_new.push(old as u32);
+            new_entries.push(cloned);
+        }
+
+        for (new_idx, &old) in old_of_new.iter().enumerate() {
+            new_entries[new_idx].parent = self.entries[old as usize]
+                .parent
+                .and_then(|p| map.get(p as usize).copied().flatten());
+        }
+
+        let mut new_children: Vec<Vec<u32>> = vec![Vec::new(); new_entries.len()];
+        for (i, e) in new_entries.iter().enumerate() {
+            if let Some(p) = e.parent {
+                if (p as usize) < new_children.len() && p as usize != i {
+                    new_children[p as usize].push(i as u32);
+                }
+            }
+        }
+
+        self.entries = new_entries;
+        self.children = new_children;
+        self.finalize_totals();
     }
 
     /// 定稿：构建索引 + 后序汇总（契约 §1 中提到的 `Tree::finalize`）。
@@ -446,6 +637,98 @@ mod tests {
         // 孤立子树自身仍保留正确的子树汇总（未被破坏）
         assert_eq!(tree.entries[2].files, 1);
         assert_eq!(tree.entries[2].size, 250);
+    }
+
+    /// `path_is_under` 必须按分隔符判定边界，不能把同前缀的兄弟目录算进来。
+    #[test]
+    fn path_is_under_respects_separator_boundary() {
+        assert!(path_is_under(r"C:\Windows\Temp", r"C:\Windows\Temp"));
+        assert!(path_is_under(r"c:\windows\temp\a.tmp", r"C:\Windows\Temp\"));
+        assert!(path_is_under(
+            r"C:\Windows\Temp\sub\a.tmp",
+            r"C:\Windows\Temp/"
+        ));
+        assert!(!path_is_under(
+            r"C:\Windows\Temp2\a.tmp",
+            r"C:\Windows\Temp"
+        ));
+        assert!(!path_is_under(r"C:\Windows", r"C:\Windows\Temp"));
+        assert!(!path_is_under(r"C:\Windows\Temp", ""));
+        // 多字节字符边界：不能因为字节截断而 panic 或误判。
+        assert!(!path_is_under(r"C:\缓存", r"C:\缓"));
+    }
+
+    /// 排除路径：整棵子树移除，父目录汇总同步变小。
+    #[test]
+    fn prune_paths_removes_subtree_and_recomputes_totals() {
+        let mut tree = Tree {
+            root_label: r"C:\".into(),
+            entries: vec![
+                node(1, None, r"C:\", 0, true),
+                node(2, Some(0), "Users", 0, true),
+                node(3, Some(1), "me", 0, true),
+                node(4, Some(2), "a.bin", 100, false),
+                node(5, Some(1), "Temp", 0, true),
+                node(6, Some(4), "big.tmp", 500, false),
+                node(7, Some(4), "cache", 0, true),
+                node(8, Some(6), "c.bin", 50, false),
+                node(9, Some(0), "keep.bin", 7, false),
+            ],
+            ..Default::default()
+        };
+        tree.finalize();
+        assert_eq!(tree.entries[0].size, 657);
+
+        let stats = tree.prune_paths(&[r"C:\Users\Temp".to_string()]);
+        assert_eq!(stats.nodes, 4, "Temp 及其整棵子树");
+        assert_eq!(stats.bytes, 550);
+        assert_eq!(tree.entries.len(), 5);
+        // 移除后：Users(100) + keep.bin(7)
+        assert_eq!(tree.entries[0].size, 107);
+        assert_eq!(tree.entries[0].files, 2);
+        assert!(tree.entries.iter().all(|e| e.name != "Temp"));
+    }
+
+    /// 根目录永远不可排除；空列表 / 无命中都不改变树。
+    #[test]
+    fn prune_paths_keeps_root_and_is_noop_without_match() {
+        let mut tree = Tree {
+            root_label: r"C:\".into(),
+            entries: vec![
+                node(1, None, r"C:\", 0, true),
+                node(2, Some(0), "a.bin", 3, false),
+            ],
+            ..Default::default()
+        };
+        tree.finalize();
+        let before = tree.entries.len();
+        assert!(tree.prune_paths(&[]).is_empty());
+        assert!(tree.prune_paths(&[r"C:\".to_string()]).is_empty());
+        assert!(tree.prune_paths(&[r"D:\nope".to_string()]).is_empty());
+        assert_eq!(tree.entries.len(), before);
+        assert_eq!(tree.entries[0].size, 3);
+    }
+
+    /// 右键即时排除：按下标剪枝，根下标被拒绝。
+    #[test]
+    fn prune_subtree_by_index_and_rejects_root() {
+        let mut tree = Tree {
+            root_label: r"C:\".into(),
+            entries: vec![
+                node(1, None, r"C:\", 0, true),
+                node(2, Some(0), "a", 0, true),
+                node(3, Some(1), "x.bin", 10, false),
+                node(4, Some(0), "b.bin", 5, false),
+            ],
+            ..Default::default()
+        };
+        tree.finalize();
+        assert!(tree.prune_subtree(0).is_empty(), "根不可排除");
+        let stats = tree.prune_subtree(1);
+        assert_eq!(stats.nodes, 2);
+        assert_eq!(stats.bytes, 10);
+        assert_eq!(tree.entries.len(), 2);
+        assert_eq!(tree.entries[0].size, 5);
     }
 
     /// 合成占位节点（name 为空）不应计入目录数。

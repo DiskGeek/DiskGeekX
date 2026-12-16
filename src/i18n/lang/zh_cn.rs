@@ -69,6 +69,12 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludePermanent => "永久排除",
         Key::MoreCommands => "更多 Windows 命令",
         Key::DeleteToRecycleBin => "删除到回收站",
+        Key::ShellMenuFailed => "无法打开 Windows 菜单：{e}",
+        Key::RootUnexcludable => "根目录不可排除",
+        Key::ExcludedTemp => "已临时排除：{name}（本次运行有效）",
+        Key::ExcludedPermanent => "已永久排除：{name}（已保存到设置）",
+        Key::ExcludeFailed => "无法保存排除列表：{e}",
+        Key::DeleteConfirm => "确定将「{name}」移入回收站吗？\n\n可从回收站还原。",
         // ---------- 删除（Shell） ----------
         Key::DeleteFailed => "删除失败（Shell 错误码 0x{rc}）：目标可能被占用或权限不足",
         Key::DeleteCancelled => "删除已取消（部分项目未处理）",

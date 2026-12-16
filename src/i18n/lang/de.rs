@@ -59,6 +59,14 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludePermanent => "Dauerhaft ausschließen",
         Key::MoreCommands => "Weitere Windows-Befehle",
         Key::DeleteToRecycleBin => "In den Papierkorb löschen",
+        Key::ShellMenuFailed => "Windows-Menü konnte nicht geöffnet werden: {e}",
+        Key::RootUnexcludable => "Der Scanstamm kann nicht ausgeschlossen werden",
+        Key::ExcludedTemp => "Für diese Sitzung ausgeschlossen: {name}",
+        Key::ExcludedPermanent => "Dauerhaft ausgeschlossen: {name} (in den Einstellungen gespeichert)",
+        Key::ExcludeFailed => "Ausschlussliste konnte nicht gespeichert werden: {e}",
+        Key::DeleteConfirm => {
+            "„{name}“ in den Papierkorb verschieben?\n\nEr kann aus dem Papierkorb wiederhergestellt werden."
+        }
         Key::DeleteFailed => "Löschen fehlgeschlagen (Shell-Fehler 0x{rc}): Das Ziel wird möglicherweise verwendet oder der Zugriff wurde verweigert",
         Key::DeleteCancelled => "Löschen abgebrochen (einige Elemente wurden nicht verarbeitet)",
         Key::NothingToDelete => "Nichts zu löschen (das Ziel existiert nicht oder wurde verschoben)",

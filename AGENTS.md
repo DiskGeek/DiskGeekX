@@ -1,6 +1,8 @@
 # AGENTS.md — 调用 Disk Geek X 的契约
 
-扫描分区/目录，输出 **CSV + JSON 报告**。**只读**：不提供删除能力，清理由调用方执行并经用户确认。
+扫描分区/目录，输出 **CSV + JSON 报告**。**CLI/报告契约只读**：不提供删除/移动/重命名，
+清理由调用方执行并经用户确认。GUI 右键菜单另有需要用户当场确认的「删除到回收站」和
+原生 Shell 菜单，**不属于本契约，也不能通过 CLI 触发**。
 
 schema：契约 `spacelens.contract/1`｜报告 `spacelens.agent-report/1`｜CSV `spacelens.csv/2`（`--out`，10 列）/`csv/1`（`--csv`，旧 8 列）
 
@@ -164,10 +166,12 @@ $top | Format-Table @{n='GB';e={[math]::Round([int64]$_.size/1GB,2)}},reclaim_cl
 
 ## 8. 不提供 / 版本
 
-不提供：删除、回收站、清理执行；清理建议文案（只给事实分类）；破坏性参数；stdout 输出。
+CLI 不提供：删除、回收站、清理执行；清理建议文案（只给事实分类）；破坏性参数；stdout 输出。
+（GUI 的「删除到回收站」是交互功能，必须经原生确认框确认。）
 
 | 版本 | 能力 |
 |---|---|
+| 0.7.0 | GUI 右键菜单启用：临时/永久排除（永久项写入设置）、删除到回收站（先弹原生确认）、原生 Windows Shell 菜单；CLI/Agent 契约仍只读 |
 | 0.6.2 | 授权调整为 PolyForm Noncommercial 1.0.0：个人/非商业免费，商业或组织使用需联系授权（`COMMERCIAL.md`）；EXE 的 `LegalCopyright` 同步为 2026 DiskGeek |
 | 0.6.1 | EXE 版本资源改为英文优先：`FileDescription` 为英文定位，中文说明放在 `Comments`（为国际分发统一说明语言）；功能与 0.6.0 相同 |
 | 0.6.0 | 自动更新：启动后台检查（24h 节流）+ 命令条手动检查，清单 `spacelens.update/1`，WinHTTP 下载 + SHA-256 校验，重启时就地替换单文件 EXE 并保留 `.old` 回滚；新增 `--check-update <OUT.json>`（`spacelens.update-check/1`） |

@@ -10,7 +10,7 @@
 //! # 健壮性
 //! - 文件不存在 / 不可读 / JSON 损坏 / 字段缺失 / 字段值未知 → 回退默认值，**不 panic**。
 //! - 未知单位字符串（手工编辑或旧版本写入）按"未知 → 自动"处理，不整份丢弃。
-//! - `excluded_paths` 在 MVP 中只读（只提供展示与查询，不提供编辑入口）。
+//! - `excluded_paths` 由界面右键菜单「永久排除」维护；扫描完成后据此剪枝。
 
 use std::path::PathBuf;
 
@@ -199,7 +199,7 @@ pub fn system_theme() -> crate::ui::theme::Theme {
 pub struct Settings {
     pub unit: UnitMode,
     pub default_mode: ScanMode,
-    /// MVP：只读展示，不提供编辑入口。
+    /// 永久排除的路径（右键「永久排除」写入；重启后仍生效）。
     pub excluded_paths: Vec<String>,
     /// 主题偏好（浅色/深色/跟随系统）。
     pub theme: ThemePref,
@@ -346,28 +346,32 @@ impl Settings {
         self.unit.label()
     }
 
-    /// `excluded_paths` 的只读视图（MVP 不提供编辑入口）。
+    /// 已保存的永久排除路径。
     pub fn excluded_paths(&self) -> &[String] {
         &self.excluded_paths
     }
 
-    /// 展示辅助：某路径是否命中排除列表（前缀、大小写不敏感，容忍尾部分隔符）。
+    /// 加入一条永久排除路径；返回是否有变化（已在列表覆盖范围内时返回 `false`）。
     ///
-    /// 仅用于 UI 灰显/提示，**不参与**扫描过滤（MVP 不实现排除）。
-    pub fn is_excluded(&self, path: &str) -> bool {
-        let norm = |s: &str| {
-            s.trim()
-                .trim_end_matches(['\\', '/'])
-                .to_ascii_lowercase()
-        };
-        let target = norm(path);
-        if target.is_empty() {
+    /// 只做内存修改，落盘由 [`Settings::save`] 负责。
+    pub fn add_excluded_path(&mut self, path: &str) -> bool {
+        let path = path.trim().trim_end_matches(['\\', '/']);
+        if path.is_empty() || self.is_excluded(path) {
             return false;
         }
-        self.excluded_paths.iter().any(|p| {
-            let p = norm(p);
-            !p.is_empty() && (target == p || target.starts_with(&format!("{p}\\")) || target.starts_with(&format!("{p}/")))
-        })
+        self.excluded_paths.push(path.to_string());
+        true
+    }
+
+    /// 某路径是否命中排除列表（前缀、大小写不敏感，容忍尾部分隔符）。
+    ///
+    /// 扫描完成后由 `AppState` 用它剪枝；界面用它判断是否已排除。
+    pub fn is_excluded(&self, path: &str) -> bool {
+        !path.trim().is_empty()
+            && self
+                .excluded_paths
+                .iter()
+                .any(|p| crate::model::path_is_under(path, p))
     }
 }
 
@@ -413,11 +417,26 @@ mod tests {
 
     #[test]
     fn unit_parsing_is_lenient() {
-        assert_eq!(Settings::parse_or_default(r#"{"unit":"Gb"}"#).unit, UnitMode::Gb);
-        assert_eq!(Settings::parse_or_default(r#"{"unit":"gb"}"#).unit, UnitMode::Gb);
-        assert_eq!(Settings::parse_or_default(r#"{"unit":"GB"}"#).unit, UnitMode::Gb);
-        assert_eq!(Settings::parse_or_default(r#"{"unit":"mb"}"#).unit, UnitMode::Mb);
-        assert_eq!(Settings::parse_or_default(r#"{"unit":"kb"}"#).unit, UnitMode::Kb);
+        assert_eq!(
+            Settings::parse_or_default(r#"{"unit":"Gb"}"#).unit,
+            UnitMode::Gb
+        );
+        assert_eq!(
+            Settings::parse_or_default(r#"{"unit":"gb"}"#).unit,
+            UnitMode::Gb
+        );
+        assert_eq!(
+            Settings::parse_or_default(r#"{"unit":"GB"}"#).unit,
+            UnitMode::Gb
+        );
+        assert_eq!(
+            Settings::parse_or_default(r#"{"unit":"mb"}"#).unit,
+            UnitMode::Mb
+        );
+        assert_eq!(
+            Settings::parse_or_default(r#"{"unit":"kb"}"#).unit,
+            UnitMode::Kb
+        );
         // 未知单位 → 自动，但其它字段照样保留
         let s = Settings::parse_or_default(r#"{"unit":"banana","excluded_paths":["D:\\x"]}"#);
         assert_eq!(s.unit, UnitMode::Auto);
@@ -456,8 +475,14 @@ mod tests {
             },
         };
         let json = serde_json::to_string_pretty(&s).expect("序列化设置");
-        assert!(json.contains("\"unit\": \"Mb\""), "单位枚举以字符串保存：{json}");
-        assert!(json.contains("\"theme\": \"dark\""), "主题枚举以字符串保存：{json}");
+        assert!(
+            json.contains("\"unit\": \"Mb\""),
+            "单位枚举以字符串保存：{json}"
+        );
+        assert!(
+            json.contains("\"theme\": \"dark\""),
+            "主题枚举以字符串保存：{json}"
+        );
         assert!(json.contains("\"update\""), "更新偏好应写入配置：{json}");
         let back = Settings::parse_or_default(&json);
         assert_eq!(back, s);
@@ -473,10 +498,7 @@ mod tests {
             if std::env::var_os("APPDATA").is_some() {
                 let p = Settings::config_path().expect("APPDATA 存在时应给出路径");
                 assert_eq!(p.file_name().unwrap(), SETTINGS_FILE_NAME);
-                assert_eq!(
-                    p.parent().unwrap().file_name().unwrap(),
-                    SETTINGS_DIR_NAME
-                );
+                assert_eq!(p.parent().unwrap().file_name().unwrap(), SETTINGS_DIR_NAME);
             }
         }
     }
@@ -523,6 +545,20 @@ mod tests {
     }
 
     #[test]
+    fn add_excluded_path_normalizes_and_deduplicates() {
+        let mut s = Settings::default();
+        assert!(s.add_excluded_path("  C:\\Windows\\Temp\\  "));
+        assert_eq!(s.excluded_paths, vec!["C:\\Windows\\Temp"]);
+        // 同一路径的大小写/尾部分隔符变体，以及已覆盖的子路径都不再重复添加。
+        assert!(!s.add_excluded_path("c:\\windows\\temp\\"));
+        assert!(!s.add_excluded_path("C:\\Windows\\Temp\\sub"));
+        assert!(!s.add_excluded_path("   "));
+        assert_eq!(s.excluded_paths.len(), 1);
+        assert!(s.add_excluded_path("D:\\Cache"));
+        assert_eq!(s.excluded_paths.len(), 2);
+    }
+
+    #[test]
     fn unit_mode_labels_and_all() {
         assert_eq!(UnitMode::all().len(), 4);
         assert_eq!(UnitMode::Gb.label(), "GB");
@@ -562,9 +598,7 @@ mod tests {
         assert_eq!(ThemePref::Light.resolve(), crate::ui::theme::Theme::Light);
         assert_eq!(ThemePref::Dark.resolve(), crate::ui::theme::Theme::Dark);
         let auto = ThemePref::Auto.resolve();
-        assert!(
-            auto == crate::ui::theme::Theme::Light || auto == crate::ui::theme::Theme::Dark
-        );
+        assert!(auto == crate::ui::theme::Theme::Light || auto == crate::ui::theme::Theme::Dark);
     }
 
     /// 旧版 `settings.json`（没有 `theme` 字段）必须能读，并按 Auto 处理。

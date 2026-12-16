@@ -11,7 +11,7 @@
 //!
 //! 失败容忍：找不到窗口、子类化失败都只返回 `false`，按钮行为退回系统默认，绝不 panic。
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -22,6 +22,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 static HOME_REQUESTED: AtomicBool = AtomicBool::new(false);
 /// 是否已安装钩子（只装一次）。
 static INSTALLED: AtomicBool = AtomicBool::new(false);
+/// 本进程主窗口句柄（安装钩子时缓存；窗口标题运行期可能变化，不能每次按标题重找）。
+static OUR_HWND: AtomicUsize = AtomicUsize::new(0);
 
 type WndProc = unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT;
 
@@ -63,6 +65,7 @@ pub fn install() -> bool {
         }
         OLD_PROC = old as usize;
     }
+    OUR_HWND.store(hwnd as usize, Ordering::SeqCst);
     INSTALLED.store(true, Ordering::SeqCst);
     true
 }
@@ -76,7 +79,11 @@ pub fn take_home_requested() -> bool {
 ///
 /// 标题必须与 `main.rs` 实际设置的**完全一致**（`FindWindowW` 是精确匹配），
 /// 因此统一从 [`crate::brand::app_title`] 取，禁止写死字面量。
-fn our_hwnd() -> HWND {
+pub(crate) fn our_hwnd() -> HWND {
+    let cached = OUR_HWND.load(Ordering::SeqCst);
+    if cached != 0 {
+        return cached as HWND;
+    }
     let title: Vec<u16> = crate::brand::app_title()
         .encode_utf16()
         .chain(std::iter::once(0))

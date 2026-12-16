@@ -146,7 +146,7 @@ pub fn show(app: &mut SpaceLensApp, ui: &mut egui::Ui) {
         } else {
             app.ui.selected = Some(id);
         }
-        // 与表格右键一致：仅提供应用内只读菜单。
+        // 与表格右键一致：使用同一个应用内菜单（含删除/原生 Shell 命令入口）。
         app.ui.menu.open_context(pos, Some(id));
     }
 }

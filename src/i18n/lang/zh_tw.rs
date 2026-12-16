@@ -21,7 +21,9 @@ pub fn t(k: Key) -> &'static str {
         Key::All => "全部",
         Key::CollapseAll => "全部摺疊",
         Key::ChooseDisk => "選擇要分析的磁碟",
-        Key::HomeHint => "點擊磁碟卡片開始掃描整個磁碟區；也可以從「掃描」下拉選單中的「選擇資料夾…」指定目錄。",
+        Key::HomeHint => {
+            "點擊磁碟卡片開始掃描整個磁碟區；也可以從「掃描」下拉選單中的「選擇資料夾…」指定目錄。"
+        }
         Key::RecentScans => "最近掃描",
         Key::NoHistory => "尚無掃描記錄",
         Key::CommonPlaces => "常用位置",
@@ -59,11 +61,19 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludePermanent => "永久排除",
         Key::MoreCommands => "更多 Windows 命令",
         Key::DeleteToRecycleBin => "刪除到資源回收筒",
+        Key::ShellMenuFailed => "無法開啟 Windows 功能表：{e}",
+        Key::RootUnexcludable => "根目錄不可排除",
+        Key::ExcludedTemp => "已暫時排除：{name}（本次執行有效）",
+        Key::ExcludedPermanent => "已永久排除：{name}（已儲存到設定）",
+        Key::ExcludeFailed => "無法儲存排除清單：{e}",
+        Key::DeleteConfirm => "確定要將「{name}」移至資源回收筒嗎？\n\n可從資源回收筒還原。",
         Key::DeleteFailed => "刪除失敗（Shell 錯誤碼 0x{rc}）：目標可能被占用或權限不足",
         Key::DeleteCancelled => "刪除已取消（部分項目未處理）",
         Key::NothingToDelete => "沒有可刪除的項目（目標不存在或已被移走）",
         Key::RootUndeletable => "根目錄不可刪除",
-        Key::MovedToRecycleBin => "已將 {n} 個項目移至資源回收筒（可從回收筒還原）；正在重新整理結果…",
+        Key::MovedToRecycleBin => {
+            "已將 {n} 個項目移至資源回收筒（可從回收筒還原）；正在重新整理結果…"
+        }
         Key::Ready => "就緒",
         Key::Scanning => "掃描中…",
         Key::ScanFailed => "掃描失敗",
@@ -118,7 +128,9 @@ pub fn t(k: Key) -> &'static str {
         Key::NotImplemented => "「{what}」尚未實作，已延後",
         Key::Auto => "自動",
         Key::FsChanged => "偵測到檔案系統變更，正在重新掃描以更新結果…",
-        Key::RescanningVolume => "正在重新掃描整個磁碟區以更新「{name}」（分支級增量更新尚未實作，已延後）",
+        Key::RescanningVolume => {
+            "正在重新掃描整個磁碟區以更新「{name}」（分支級增量更新尚未實作，已延後）"
+        }
         Key::FilterTooMany => "篩選模式超過 32 段，多餘部分已忽略",
         Key::ExtFiles => "{ext} 檔案",
         Key::AppDataMissing => "APPDATA 未設定，無法定位 %APPDATA%/SpaceLens/settings.json",

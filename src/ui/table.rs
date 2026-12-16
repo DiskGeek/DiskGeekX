@@ -297,7 +297,7 @@ pub fn show(app: &mut SpaceLensApp, ui: &mut egui::Ui) {    ui.spacing_mut().ite
             } else {
                 app.ui.selected = Some(id);
             }
-            // 仅提供应用内只读菜单，不把路径交给 Windows 原生文件操作菜单。
+            // 应用内菜单；删除/原生 Shell 命令由对应菜单项按需执行（删除前有确认）。
             app.ui.menu.open_context(pos, Some(id));
         }
         RowAction::None => {

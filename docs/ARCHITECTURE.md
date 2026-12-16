@@ -28,13 +28,14 @@ main.rs ──► cli.rs ──► scan::start() ──► ScanEvent 流 ──�
 | `scan/fallback.rs` | 目录枚举回退：迭代式遍历（显式栈）、不跟随重解析点、不可访问项计入 `skipped` |
 | `scan/ctx.rs` | 扫描会话上下文：事件发送、取消标志、进度节流 |
 | `scan/win.rs` | Win32 辅助：宽字符串、句柄 RAII、页对齐缓冲 |
-| `app.rs` | 应用状态：驱动器枚举、事件泵（每帧限量消费，避免大卷扫描掉帧）、导出、最近扫描、错误文案 |
+| `app.rs` | 应用状态：驱动器枚举、事件泵（每帧限量消费，避免大卷扫描掉帧）、排除路径剪枝、导出、最近扫描、错误文案 |
+| `shell.rs` | Windows Shell 集成：移入回收站（`SHFileOperationW`）、原生右键菜单（`IContextMenu`）；仅界面在用户确认后调用，CLI 不经过此路径 |
 | `ui/*` | egui 视图：主题常量、首页、命令条、结果表格、treemap、右键菜单、状态栏、输入与截图钩子 |
 | `cli.rs` | 参数解析（位置参数与长选项等价）、CLI 执行、退出码、错误落盘 |
 | `export.rs` | CSV/JSON 流式写出（逐条写、按需沿父链构造相对路径，内存与节点总数无关） |
 | `report.rs` | Agent 报告（`spacelens.agent-report/1`）与自描述契约（`spacelens.contract/1`） |
 | `reclaim.rs` | `reclaim_class` 纯函数分类，无 IO、无系统时间 |
-| `settings.rs` | 设置持久化（`%APPDATA%\SpaceLens\settings.json`，便携模式写 EXE 目录） |
+| `settings.rs` | 设置持久化（`%APPDATA%\SpaceLens\settings.json`，便携模式写 EXE 目录）；保存永久排除路径 |
 | `update/*` | 自动更新：清单校验、WinHTTP 传输、SHA-256、下载、就地替换/回滚、更新器进程 |
 | `ui/update.rs` | 更新界面状态机：命令条按钮、对话框、启动时 24h 节流检查 |
 | `i18n/*` | 语言键与 15 种语言文案；按系统 UI 语言自动选择，`SPACELENS_LANG` 可覆盖 |
@@ -71,7 +72,7 @@ main.rs ──► cli.rs ──► scan::start() ──► ScanEvent 流 ──�
 - CSV（`--out`）：10 列，含 `path_abs` 与 `reclaim_class`；GUI 和 `--csv` 使用旧 8 列格式；
 - JSON：CLI 专属（`--json` 旧报告 / 同名 `.json` Agent 报告）；
 - CSV 为 UTF-8 带 BOM、CRLF，字段按 RFC4180 转义；GUI 导出在后台线程写文件；
-- 导出的是整棵扫描结果，不受界面展开/筛选影响。
+- 导出的是整棵扫描结果（永久/临时排除的子树已剪掉），不受界面展开/筛选影响。
 
 ## 设置与便携模式
 

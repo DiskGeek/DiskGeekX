@@ -59,6 +59,14 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludePermanent => "Escludi definitivamente",
         Key::MoreCommands => "Altri comandi di Windows",
         Key::DeleteToRecycleBin => "Elimina nel Cestino",
+        Key::ShellMenuFailed => "Impossibile aprire il menu di Windows: {e}",
+        Key::RootUnexcludable => "La radice della scansione non può essere esclusa",
+        Key::ExcludedTemp => "Escluso per questa sessione: {name}",
+        Key::ExcludedPermanent => "Escluso definitivamente: {name} (salvato nelle impostazioni)",
+        Key::ExcludeFailed => "Impossibile salvare l’elenco delle esclusioni: {e}",
+        Key::DeleteConfirm => {
+            "Spostare «{name}» nel Cestino?\n\nPuò essere ripristinato dal Cestino."
+        }
         Key::DeleteFailed => "Eliminazione non riuscita (errore Shell 0x{rc}): la destinazione potrebbe essere in uso o l'accesso è stato negato",
         Key::DeleteCancelled => "Eliminazione annullata (alcuni elementi non sono stati elaborati)",
         Key::NothingToDelete => "Nulla da eliminare (la destinazione non esiste o è stata spostata)",
