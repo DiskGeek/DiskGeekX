@@ -5,7 +5,7 @@
 //! - **默认英文**：所有翻译缺失时的兜底是 [`Lang::En`]。
 //! - **跟随系统**：启动时读 Windows 的 **UI 语言**（`GetUserDefaultUILanguage`），
 //!   取不到或不受支持时再用 **区域名**（`GetUserDefaultLocaleName`），
-//!   最后回退 [`Lang::En`]。**不提供语言切换 UI**（产品决策）。
+//!   最后回退 [`Lang::En`]。语言可在「设置」里切换（跟随系统或 15 种语言之一）。
 //! - **无额外依赖**：仅用已启用的 `windows-sys`；不引入 ICU/rustybuzz。
 //! - **不做 RTL**：`epaint 0.29` 的文本层是「一个 char → 一个 glyph」的直查
 //!   （`ab_glyph::Font::glyph_id`），且源码注释明确 `TODO(emilk): heed bidi characters`，
@@ -86,7 +86,7 @@ impl Lang {
         }
     }
 
-    /// 该语言的**母语名 + 英文名**，用于日志排查（本版本无切换 UI）。
+    /// 该语言的**母语名 + 英文名**，用于日志排查与诊断。
     pub fn display_name(self) -> &'static str {
         match self {
             Lang::En => "English",
@@ -104,6 +104,27 @@ impl Lang {
             Lang::Tr => "Türkçe (Turkish)",
             Lang::Ru => "Русский (Russian)",
             Lang::El => "Ελληνικά (Greek)",
+        }
+    }
+
+    /// 该语言的**母语名**（设置里的语言列表用，不含英文注释）。
+    pub fn native_name(self) -> &'static str {
+        match self {
+            Lang::En => "English",
+            Lang::ZhCn => "简体中文",
+            Lang::ZhTw => "繁體中文",
+            Lang::Ja => "日本語",
+            Lang::De => "Deutsch",
+            Lang::Fr => "Français",
+            Lang::Es => "Español",
+            Lang::It => "Italiano",
+            Lang::Pt => "Português",
+            Lang::Nl => "Nederlands",
+            Lang::Pl => "Polski",
+            Lang::Cs => "Čeština",
+            Lang::Tr => "Türkçe",
+            Lang::Ru => "Русский",
+            Lang::El => "Ελληνικά",
         }
     }
 
@@ -146,10 +167,17 @@ static CURRENT: AtomicU8 = AtomicU8::new(Lang::ZhCn as u8);
 
 /// 启动时调用一次：探测系统语言并设为当前语言；返回选中的语言。
 ///
-/// 支持**测试/诊断用**的环境变量覆盖（不是用户可见的语言切换 UI）：
+/// 支持**测试/诊断用**的环境变量覆盖（用户语言在设置里切换）：
 /// `SPACELENS_LANG=en` / `zh-CN` / `zh-TW` / `ja` / `de` / … 便于截图测试与复现问题。
 pub fn init() -> Lang {
-    let l = env_override().unwrap_or_else(detect);
+    init_pref(None)
+}
+
+/// 按设置里的语言偏好初始化；`None` 表示跟随系统。
+///
+/// 优先级：`SPACELENS_LANG`（自动化/诊断覆盖）＞ 保存的偏好 ＞ 系统语言 ＞ 英文。
+pub fn init_pref(pref: Option<Lang>) -> Lang {
+    let l = env_override().or(pref).unwrap_or_else(detect);
     set_lang(l);
     l
 }
@@ -360,6 +388,18 @@ mod tests {
         for l in Lang::ALL {
             assert!(!l.display_name().is_empty(), "{:?} 缺 display_name", l);
         }
+    }
+
+    #[test]
+    fn native_names_are_unique_and_nonempty() {
+        let mut names: Vec<&str> = Lang::ALL.iter().map(|l| l.native_name()).collect();
+        for n in &names {
+            assert!(!n.is_empty(), "语言列表不能出现空名称");
+        }
+        let total = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), total, "语言列表的母语名不能重复");
     }
 
     #[test]

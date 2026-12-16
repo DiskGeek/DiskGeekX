@@ -22,8 +22,10 @@ fn main() -> eframe::Result<()> {
         std::process::exit(code);
     }
 
-    // 多语言：按系统 UI 语言自动选择（取不到或不受支持时回退英文）；无切换 UI。
-    let lang = spacelens::i18n::init();
+    // 多语言：环境变量覆盖 → 设置里保存的语言 → 系统 UI 语言 → 英文。
+    // 设置需先于 AppState 读取，才能让保存的语言在首帧就生效。
+    let boot_settings = spacelens::settings::Settings::load_or_default();
+    let lang = spacelens::i18n::init_pref(boot_settings.language.lang());
 
     // 清理上一次更新留下的临时更新器副本（更新器无法删除自身；超过 1 天的才删）。
     spacelens::update::apply::cleanup_stale();

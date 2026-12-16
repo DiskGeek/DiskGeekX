@@ -12,6 +12,16 @@
 /// 产品显示名（带空格，用于标题栏、EXE 属性、对话框）。
 pub const PRODUCT_NAME: &str = "Disk Geek X";
 
+/// 版权年份与持有者（关于页与 EXE 属性同源）。
+pub const COPYRIGHT_YEAR: &str = "2026";
+pub const COPYRIGHT_HOLDER: &str = "DiskGeek";
+
+/// 对外联系邮箱。
+pub const CONTACT_EMAIL: &str = "diskgeekx@gmail.com";
+
+/// 授权名称（关于页展示；完整条款见 `LICENSE` / `COMMERCIAL.md`）。
+pub const LICENSE_NAME: &str = "PolyForm Noncommercial 1.0.0";
+
 /// EXE 文件名（不带扩展名），须与 `Cargo.toml` 的 `[[bin]] name` 一致。
 ///
 /// 不含空格：避免命令行、快捷方式与脚本的转义问题。
@@ -87,6 +97,16 @@ mod tests {
         assert!(
             build_rs.contains(PRODUCT_NAME),
             "build.rs 的 FileDescription 应包含产品名 {PRODUCT_NAME}"
+        );
+        assert!(
+            build_rs.contains(&format!(
+                "Copyright (c) {COPYRIGHT_YEAR} {COPYRIGHT_HOLDER}"
+            )),
+            "build.rs 的 LegalCopyright 年份/持有者与 brand 不一致"
+        );
+        assert!(
+            build_rs.contains(LICENSE_NAME),
+            "build.rs 的 LegalCopyright 授权名与 brand 不一致"
         );
     }
 

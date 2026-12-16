@@ -28,7 +28,7 @@ pub const SPLITTER_W: f32 = 5.0;
 pub const COL_SIZE_W: f32 = 92.0;
 pub const COL_ALLOC_W: f32 = 92.0;
 pub const COL_FILES_W: f32 = 86.0;
-pub const COL_PCT_W: f32 = 64.0;
+pub const COL_PCT_W: f32 = 72.0;
 pub const COL_TIME_W: f32 = 112.0;
 pub const COL_NAME_PAD_LEFT: f32 = 12.0;
 /// 行首级缩进（`12 + depth * 14`）。
@@ -925,18 +925,20 @@ pub fn apply(ctx: &egui::Context) {
         v.widgets.open.fg_stroke = Stroke::new(1.0_f32, text());
 
         v.widgets.inactive.bg_fill = scroll_thumb();
-        v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
-        v.widgets.inactive.bg_stroke = Stroke::NONE;
+        // 标准 egui 控件（设置/更新弹窗里的按钮、下拉框）需要可见的底色与描边；
+        // 自绘控件不受影响。表头色比内容面略亮，深色下能看出可点击区域。
+        v.widgets.inactive.weak_bg_fill = head_bg();
+        v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, border());
         v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, text());
 
         v.widgets.hovered.bg_fill = scroll_thumb_hover();
-        v.widgets.hovered.weak_bg_fill = overlay_hover();
-        v.widgets.hovered.bg_stroke = Stroke::NONE;
+        v.widgets.hovered.weak_bg_fill = head_hover();
+        v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, border_strong());
         v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, text());
 
         v.widgets.active.bg_fill = scroll_thumb_hover();
-        v.widgets.active.weak_bg_fill = overlay_active();
-        v.widgets.active.bg_stroke = Stroke::NONE;
+        v.widgets.active.weak_bg_fill = head_hover();
+        v.widgets.active.bg_stroke = Stroke::new(1.0_f32, accent());
         v.widgets.active.fg_stroke = Stroke::new(1.0_f32, text());
 
         v.selection.bg_fill = sel();

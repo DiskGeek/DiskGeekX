@@ -138,11 +138,162 @@ impl ThemePref {
             ThemePref::Auto => system_theme(),
         }
     }
+
+    /// 设置界面的展示顺序（用户要求：跟随系统 → 深色 → 浅色）。
+    pub fn display_order() -> [ThemePref; 3] {
+        [ThemePref::Auto, ThemePref::Dark, ThemePref::Light]
+    }
 }
 
 impl From<String> for ThemePref {
     fn from(s: String) -> Self {
         ThemePref::parse(&s)
+    }
+}
+
+/// 界面语言偏好：`Auto` = 跟随系统；其余为明确语言。
+///
+/// 与 [`UnitMode`] / [`ThemePref`] 同一套路：`#[serde(from = "String")]` + `parse()` 容错，
+/// 文件里的脏值一律回退 `Auto`，不拖垮整份设置。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(from = "String", rename_all = "kebab-case")]
+pub enum LanguagePref {
+    #[default]
+    Auto,
+    En,
+    ZhCn,
+    ZhTw,
+    Ja,
+    De,
+    Fr,
+    Es,
+    It,
+    Pt,
+    Nl,
+    Pl,
+    Cs,
+    Tr,
+    Ru,
+    El,
+}
+
+impl LanguagePref {
+    /// 解析 `auto`、BCP-47 标签或纯语言名（大小写不敏感）。
+    pub fn parse(s: &str) -> Self {
+        let s = s.trim();
+        if s.is_empty() || s.eq_ignore_ascii_case("auto") {
+            return LanguagePref::Auto;
+        }
+        crate::i18n::lang_from_locale(s)
+            .map(Self::from_lang)
+            .unwrap_or(LanguagePref::Auto)
+    }
+
+    /// 写入 `settings.json` 的稳定字符串。
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LanguagePref::Auto => "auto",
+            LanguagePref::En => "en",
+            LanguagePref::ZhCn => "zh-cn",
+            LanguagePref::ZhTw => "zh-tw",
+            LanguagePref::Ja => "ja",
+            LanguagePref::De => "de",
+            LanguagePref::Fr => "fr",
+            LanguagePref::Es => "es",
+            LanguagePref::It => "it",
+            LanguagePref::Pt => "pt",
+            LanguagePref::Nl => "nl",
+            LanguagePref::Pl => "pl",
+            LanguagePref::Cs => "cs",
+            LanguagePref::Tr => "tr",
+            LanguagePref::Ru => "ru",
+            LanguagePref::El => "el",
+        }
+    }
+
+    /// 设置界面里的显示名：`Auto` 显示「跟随系统」，其余显示母语名。
+    pub fn label(self) -> &'static str {
+        match self.lang() {
+            Some(lang) => lang.native_name(),
+            None => crate::i18n::t(crate::i18n::Key::FollowSystem),
+        }
+    }
+
+    /// 对应的实际语言；`Auto` 返回 `None`。
+    pub fn lang(self) -> Option<crate::i18n::Lang> {
+        Some(match self {
+            LanguagePref::Auto => return None,
+            LanguagePref::En => crate::i18n::Lang::En,
+            LanguagePref::ZhCn => crate::i18n::Lang::ZhCn,
+            LanguagePref::ZhTw => crate::i18n::Lang::ZhTw,
+            LanguagePref::Ja => crate::i18n::Lang::Ja,
+            LanguagePref::De => crate::i18n::Lang::De,
+            LanguagePref::Fr => crate::i18n::Lang::Fr,
+            LanguagePref::Es => crate::i18n::Lang::Es,
+            LanguagePref::It => crate::i18n::Lang::It,
+            LanguagePref::Pt => crate::i18n::Lang::Pt,
+            LanguagePref::Nl => crate::i18n::Lang::Nl,
+            LanguagePref::Pl => crate::i18n::Lang::Pl,
+            LanguagePref::Cs => crate::i18n::Lang::Cs,
+            LanguagePref::Tr => crate::i18n::Lang::Tr,
+            LanguagePref::Ru => crate::i18n::Lang::Ru,
+            LanguagePref::El => crate::i18n::Lang::El,
+        })
+    }
+
+    /// 从实际语言构造偏好。
+    pub fn from_lang(lang: crate::i18n::Lang) -> Self {
+        match lang {
+            crate::i18n::Lang::En => LanguagePref::En,
+            crate::i18n::Lang::ZhCn => LanguagePref::ZhCn,
+            crate::i18n::Lang::ZhTw => LanguagePref::ZhTw,
+            crate::i18n::Lang::Ja => LanguagePref::Ja,
+            crate::i18n::Lang::De => LanguagePref::De,
+            crate::i18n::Lang::Fr => LanguagePref::Fr,
+            crate::i18n::Lang::Es => LanguagePref::Es,
+            crate::i18n::Lang::It => LanguagePref::It,
+            crate::i18n::Lang::Pt => LanguagePref::Pt,
+            crate::i18n::Lang::Nl => LanguagePref::Nl,
+            crate::i18n::Lang::Pl => LanguagePref::Pl,
+            crate::i18n::Lang::Cs => LanguagePref::Cs,
+            crate::i18n::Lang::Tr => LanguagePref::Tr,
+            crate::i18n::Lang::Ru => LanguagePref::Ru,
+            crate::i18n::Lang::El => LanguagePref::El,
+        }
+    }
+
+    /// 设置界面可选顺序：跟随系统 + 现有支持语言。
+    pub fn all_for_ui() -> [LanguagePref; 16] {
+        [
+            LanguagePref::Auto,
+            LanguagePref::En,
+            LanguagePref::ZhCn,
+            LanguagePref::ZhTw,
+            LanguagePref::Ja,
+            LanguagePref::De,
+            LanguagePref::Fr,
+            LanguagePref::Es,
+            LanguagePref::It,
+            LanguagePref::Pt,
+            LanguagePref::Nl,
+            LanguagePref::Pl,
+            LanguagePref::Cs,
+            LanguagePref::Tr,
+            LanguagePref::Ru,
+            LanguagePref::El,
+        ]
+    }
+}
+
+impl From<String> for LanguagePref {
+    fn from(s: String) -> Self {
+        LanguagePref::parse(&s)
+    }
+}
+
+impl From<&str> for LanguagePref {
+    fn from(s: &str) -> Self {
+        LanguagePref::parse(s)
     }
 }
 
@@ -199,6 +350,8 @@ pub fn system_theme() -> crate::ui::theme::Theme {
 pub struct Settings {
     pub unit: UnitMode,
     pub default_mode: ScanMode,
+    /// 界面语言（`Auto` = 跟随系统；重启后仍生效）。
+    pub language: LanguagePref,
     /// 永久排除的路径（右键「永久排除」写入；重启后仍生效）。
     pub excluded_paths: Vec<String>,
     /// 主题偏好（浅色/深色/跟随系统）。
@@ -237,6 +390,7 @@ impl Default for Settings {
         Self {
             unit: UnitMode::Auto,
             default_mode: ScanMode::Auto,
+            language: LanguagePref::Auto,
             excluded_paths: Vec::new(),
             theme: ThemePref::Auto,
             update: UpdatePrefs::default(),
@@ -384,8 +538,32 @@ mod tests {
         let s = Settings::default();
         assert_eq!(s.unit, UnitMode::Auto);
         assert_eq!(s.default_mode, ScanMode::Auto);
+        assert_eq!(s.language, LanguagePref::Auto);
         assert!(s.excluded_paths.is_empty());
         assert_eq!(s.unit_label(), "自动");
+    }
+
+    #[test]
+    fn language_pref_parses_serializes_and_roundtrips() {
+        for lang in crate::i18n::Lang::ALL {
+            let pref = LanguagePref::from_lang(lang);
+            assert_eq!(pref.lang(), Some(lang));
+            assert_eq!(LanguagePref::parse(pref.as_str()), pref);
+        }
+        assert_eq!(LanguagePref::parse("auto"), LanguagePref::Auto);
+        assert_eq!(LanguagePref::parse("zh-CN"), LanguagePref::ZhCn);
+        assert_eq!(LanguagePref::parse("zh-Hant-TW"), LanguagePref::ZhTw);
+        assert_eq!(LanguagePref::parse("banana"), LanguagePref::Auto, "脏值回退 Auto");
+        assert_eq!(LanguagePref::all_for_ui().len(), 16);
+        assert_eq!(LanguagePref::all_for_ui()[0], LanguagePref::Auto);
+
+        let s = Settings::parse_or_default(r#"{"language":"zh-cn"}"#);
+        assert_eq!(s.language, LanguagePref::ZhCn);
+        assert_eq!(
+            serde_json::to_string(&s).unwrap().contains("\"language\":\"zh-cn\""),
+            true,
+            "语言以稳定字符串保存"
+        );
     }
 
     #[test]
@@ -466,6 +644,7 @@ mod tests {
         let s = Settings {
             unit: UnitMode::Mb,
             default_mode: ScanMode::Directory,
+            language: LanguagePref::ZhCn,
             excluded_paths: vec!["C:\\Windows\\Temp".into(), "D:\\缓存".into()],
             theme: ThemePref::Dark,
             update: UpdatePrefs {

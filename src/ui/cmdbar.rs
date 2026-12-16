@@ -54,21 +54,17 @@ fn cmdbar(app: &mut SpaceLensApp, ui: &mut egui::Ui, rect: Rect) {
     let scanning = app.state.view == ViewState::Scanning;
     let has_result = app.state.view == ViewState::Result;
 
-    // 右侧先定位：搜索框 240px + 更新 32px + 主题开关 32px + Treemap 开关 32px。
+    // 右侧先定位：搜索框 240px + 设置（齿轮）32px + Treemap 开关 32px。
     let tm_rect = Rect::from_min_size(
         egui::pos2(rect.right() - PAD_X - 32.0, cy - COMBO_H / 2.0),
         Vec2::new(32.0, COMBO_H),
     );
-    let theme_rect = Rect::from_min_size(
+    let settings_rect = Rect::from_min_size(
         egui::pos2(tm_rect.left() - GAP - 32.0, cy - COMBO_H / 2.0),
         Vec2::new(32.0, COMBO_H),
     );
-    let update_rect = Rect::from_min_size(
-        egui::pos2(theme_rect.left() - GAP - 32.0, cy - COMBO_H / 2.0),
-        Vec2::new(32.0, COMBO_H),
-    );
     let search_rect = Rect::from_min_size(
-        egui::pos2(update_rect.left() - GAP - SEARCH_W, cy - COMBO_H / 2.0),
+        egui::pos2(settings_rect.left() - GAP - SEARCH_W, cy - COMBO_H / 2.0),
         Vec2::new(SEARCH_W, COMBO_H),
     );
 
@@ -202,11 +198,8 @@ fn cmdbar(app: &mut SpaceLensApp, ui: &mut egui::Ui, rect: Rect) {
         search_box(app, ui, search_rect);
     }
 
-    // 主题开关（跟随系统 → 浅色 → 深色 循环）
-    theme_toggle(app, ui, theme_rect);
-
-    // 检查更新（有更新时亮角标）
-    crate::ui::update::button(app, ui, update_rect);
+    // 设置（齿轮）：语言 / 主题 / 检查更新 / 关于，有更新时亮角标。
+    crate::ui::settings::button(app, ui, settings_rect);
 
     // Treemap 开关
     treemap_toggle(app, ui, tm_rect);
@@ -831,50 +824,6 @@ fn search_box(app: &mut SpaceLensApp, ui: &mut egui::Ui, rect: Rect) {
         icon,
         theme::text_3(),
     );
-}
-
-/// 主题开关：点击在「跟随系统 → 浅色 → 深色」之间循环。
-///
-/// 切换后立即 `theme::set_theme` + 写回设置（持久化），并以 toast 反馈当前值。
-/// 图标随状态变化：跟随系统=半圆、浅色=太阳、深色=月亮。
-fn theme_toggle(app: &mut SpaceLensApp, ui: &mut egui::Ui, rect: Rect) {
-    let resp = ui
-        .interact(rect, Id::new("spacelens-theme-toggle"), Sense::click())
-        .on_hover_text(format!(
-            "{}: {}",
-            crate::i18n::t(crate::i18n::Key::Theme),
-            app.state.settings.theme.label()
-        ));
-
-    if resp.clicked() {
-        let next = app.state.settings.theme.next();
-        app.state.settings.theme = next;
-        theme::set_theme(next.resolve());
-        // 立即持久化；失败不阻断交互，只提示。
-        if let Err(e) = app.state.settings.save() {
-            app.state.note(crate::app::ToastKind::Error, format!("{e}"));
-        }
-        app.state.note(
-            crate::app::ToastKind::Info,
-            crate::tf!(crate::i18n::Key::ThemeSwitched, theme = next.label()),
-        );
-    }
-
-    if resp.hovered() {
-        ui.painter().rect_filled(
-            rect,
-            Rounding::same(theme::RADIUS_BUTTON),
-            theme::overlay_hover(),
-        );
-    }
-
-    let color = theme::text_2();
-    let icon_rect = Rect::from_center_size(rect.center(), Vec2::splat(15.0));
-    match app.state.settings.theme {
-        crate::settings::ThemePref::Auto => icons::theme_auto(ui.painter(), icon_rect, color),
-        crate::settings::ThemePref::Light => icons::sun(ui.painter(), icon_rect, color),
-        crate::settings::ThemePref::Dark => icons::moon(ui.painter(), icon_rect, color),
-    }
 }
 
 /// Treemap 显隐开关（`.icon-toggle`：32×30；开启时白底 + 边框 + accent 图标）。

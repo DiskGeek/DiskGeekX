@@ -23,7 +23,8 @@ Free for personal and other noncommercial use. Commercial or organizational use 
 | Filtering | Wildcards, extensions, and substrings combined as a union; ancestors expand automatically, matches are highlighted, `Esc` clears. |
 | Export | The GUI "Export CSV" action and CLI `--csv` produce the legacy 8-column CSV; use CLI `--out` when you need `path_abs`, `reclaim_class`, and the matching JSON report. CSV is UTF-8 with BOM. |
 | Context menu | Built-in menu in both the table and the treemap: reveal in Explorer, copy path/name, temporary/permanent exclusion (permanent entries are saved to settings), delete to the Recycle Bin (native confirmation first), and the native Windows Shell menu. |
-| Localization | 15 UI languages selected from the system UI language (`SPACELENS_LANG` overrides). |
+| Settings | One gear button opens a settings window with Language, Theme, Check for updates, and About (product, version, copyright, contact email). |
+| Localization | 15 UI languages, switchable in Settings (follow system or an explicit language). `SPACELENS_LANG` remains a diagnostic override. |
 | Portable mode | Drop a `DiskGeekX.portable` marker next to the EXE and settings are written beside it. |
 | Auto-update | Background check at startup (24-hour throttle) or a manual check → download → SHA-256 verification → in-place EXE replacement on restart. The previous version is kept as `.old` for manual rollback; if the program folder is not writable, the app falls back to a manual download. |
 

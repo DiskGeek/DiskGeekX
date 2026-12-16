@@ -146,6 +146,12 @@ pub fn t(k: Key) -> &'static str {
         Key::ExtFiles => "{ext} 文件",
         // ---------- 设置 ----------
         Key::AppDataMissing => "APPDATA 未设置，无法定位 %APPDATA%/SpaceLens/settings.json",
+        Key::Settings => "设置",
+        Key::Language => "语言",
+        Key::FollowSystem => "跟随系统",
+        Key::About => "关于",
+        Key::Copyright => "版权",
+        Key::Contact => "联系邮箱",
         Key::Theme => "主题",
         Key::ThemeAuto => "跟随系统",
         Key::ThemeLight => "浅色",

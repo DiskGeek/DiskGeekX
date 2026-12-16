@@ -168,6 +168,12 @@ define_keys! {
     ExtFiles,
     // ---------- 设置 ----------
     AppDataMissing,
+    Settings,
+    Language,
+    FollowSystem,
+    About,
+    Copyright,
+    Contact,
     // ---------- 主题 ----------
     Theme,
     ThemeAuto,

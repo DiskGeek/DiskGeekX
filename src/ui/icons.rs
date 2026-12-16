@@ -548,3 +548,18 @@ pub fn theme_auto(p: &Painter, rect: Rect, color: Color32) {
     }
     p.add(Shape::convex_polygon(pts, color, Stroke::NONE));
 }
+
+/// 齿轮（设置）：8 齿外轮廓 + 中心圆孔。
+pub fn gear(p: &Painter, rect: Rect, color: Color32) {
+    let s = rect.width() / 16.0;
+    let c = rect.center();
+    let stroke = Stroke::new(1.4 * s, color);
+    let mut pts: Vec<egui::Pos2> = Vec::with_capacity(16);
+    for i in 0..16 {
+        let ang = i as f32 * std::f32::consts::TAU / 16.0 - std::f32::consts::FRAC_PI_2;
+        let r = if i % 2 == 0 { 7.5 * s } else { 5.6 * s };
+        pts.push(egui::pos2(c.x + r * ang.cos(), c.y + r * ang.sin()));
+    }
+    p.add(Shape::closed_line(pts, stroke));
+    p.add(Shape::circle_stroke(c, 2.6 * s, stroke));
+}

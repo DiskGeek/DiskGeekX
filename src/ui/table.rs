@@ -396,7 +396,7 @@ fn header(app: &mut SpaceLensApp, ui: &mut egui::Ui, left: f32, width: f32) {
         } else {
             theme::head_text()
         };
-        let font = if sorted {
+        let mut font = if sorted {
             theme::semi(theme::FS_HEAD)
         } else {
             theme::body(theme::FS_HEAD)
@@ -436,7 +436,20 @@ fn header(app: &mut SpaceLensApp, ui: &mut egui::Ui, left: f32, width: f32) {
             } else {
                 theme::measure(p, mark, &mark_font) + 5.0
             };
-            let label_w = theme::measure(p, label, &font);
+            let mut label_w = theme::measure(p, label, &font);
+            // 多语言表头（如英文 "% of parent"）可能比固定列宽更宽：逐档缩小字号，
+            // 避免右对齐时文字溢出到左侧「文件数」列，造成两段文案粘连。
+            let avail = (col.width() - theme::CELL_PAD - mark_w).max(0.0);
+            let mut size = theme::FS_HEAD;
+            while label_w > avail && size > 9.0 {
+                size -= 0.5;
+                font = if sorted {
+                    theme::semi(size)
+                } else {
+                    theme::body(size)
+                };
+                label_w = theme::measure(p, label, &font);
+            }
             let start = col.right() - theme::CELL_PAD - label_w - mark_w;
             p.text(
                 egui::pos2(start, col.center().y),

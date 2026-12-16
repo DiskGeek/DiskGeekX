@@ -19,6 +19,7 @@ pub mod icons;
 pub mod menu;
 pub mod mock;
 pub mod progress;
+pub mod settings;
 pub mod statusbar;
 pub mod table;
 pub mod theme;
@@ -122,6 +123,10 @@ pub struct UiState {
     pub prev_view: Option<crate::app::ViewState>,
     /// 自动更新：检查/下载/重启的界面状态。
     pub update: update::UpdateState,
+    /// 设置窗口是否打开。
+    pub settings_open: bool,
+    /// 设置窗口当前分区（语言/主题/检查更新/关于）。
+    pub settings_section: settings::Section,
     /// 正在后台执行的「删除到回收站」结果通道。
     delete_result: Option<crossbeam_channel::Receiver<crate::shell::DeleteResult>>,
     /// 原生 Shell 命令改了文件系统后，延迟触发一次重扫的时刻。
@@ -166,6 +171,8 @@ impl Default for UiState {
             progress_shown: None,
             prev_view: None,
             update: update::UpdateState::default(),
+            settings_open: false,
+            settings_section: settings::Section::default(),
             delete_result: None,
             pending_rescan_at: None,
         }
@@ -1725,6 +1732,8 @@ impl eframe::App for SpaceLensApp {
         // 右键菜单 / 导出下拉（前景层）。
         menu::show(self, ctx);
         self.draw_toast(ctx);
+        // 设置窗口（齿轮入口）；更新对话框在其之上。
+        settings::dialog(self, ctx);
 
         // 自动更新：后台结果轮询 + 启动时的静默检查 + 对话框（最上层）。
         // 说明：`maybe_auto_check` 只在首帧尝试一次；24h 节流与开关在函数内部判定。
