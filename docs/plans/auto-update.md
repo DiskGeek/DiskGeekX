@@ -136,3 +136,13 @@ cargo build --release --locked
 | U7 真实升级 / U8 真实 TLS | 待环境：本会话沙箱无法访问 TLS 凭据（HTTPS 报 "No credentials are available in the security package"），需在非沙箱会话或用户机器补测 |
 | UI 视觉确认 | 待人工：本会话窗口截图（PrintWindow/CopyFromScreen）会卡住，未能取得截图；命令条新增 32px 更新按钮、有更新时右上角圆点，对话框居中 |
 
+## 9. 0.7.0 实测记录（2026-12-16）
+
+- 发布物：GitHub Release `v0.7.0`，资产 `DiskGeekX.exe`、`latest.json`、`DiskGeekX-0.7.0-win64.zip`；
+  EXE SHA-256 `a8f86648065034332ac877c1e3f1bffc3f539443d397161a4cc7589052bc8f55`，5,505,536 B。
+- 官方 0.6.2 运行 `--check-update`：`status=update_available`、`latest_version=0.7.0`，
+  清单 URL 与哈希均正确（U7 的检查与下载部分）。
+- 真实 TLS：WinHTTP 经 `github.com` 重定向到 `release-assets.githubusercontent.com` 成功（U8 通过）。
+- 在隔离副本上以 `--apply-update` 执行 0.6.2→0.7.0：新 EXE 哈希与清单一致，`DiskGeekX.exe.old`
+  保留为 0.6.2 哈希，启动后版本号为 0.7.0。
+- 待用户本机：0.6.2 GUI 点击「检查更新 → 下载 → 重启并更新」的完整界面流程（M5）。
