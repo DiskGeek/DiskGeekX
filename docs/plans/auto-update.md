@@ -146,3 +146,9 @@ cargo build --release --locked
 - 在隔离副本上以 `--apply-update` 执行 0.6.2→0.7.0：新 EXE 哈希与清单一致，`DiskGeekX.exe.old`
   保留为 0.6.2 哈希，启动后版本号为 0.7.0。
 - 待用户本机：0.6.2 GUI 点击「检查更新 → 下载 → 重启并更新」的完整界面流程（M5）。
+
+### 0.7.1 补充
+
+- 深色模式更新对话框标题栏改用主题表头色（`widgets.open`），标题与关闭按钮恢复可读。
+- 已发布 `v0.7.1`；0.7.0 运行 `--check-update` 返回 `update_available`、`latest_version=0.7.1`，
+  资产大小/哈希/版本与 `latest.json` 一致。
