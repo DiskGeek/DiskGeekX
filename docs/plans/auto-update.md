@@ -200,3 +200,9 @@ cargo build --release --locked
 - 结果表格使用 Windows Shell 默认文件夹/文件图标，正文 12px、行高 22px；失败回退自绘。
 - 已发布 `v0.8.7`；0.8.6 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.7`，
   资产大小/哈希/版本与 `latest.json` 一致。
+
+### 0.8.8 补充
+
+- 隐藏项文字灰度提高到 68%，选中时使用正文色；隐藏项图标保持 Windows 原色。
+- 已发布 `v0.8.8`；0.8.7 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.8`，
+  资产大小/哈希/版本与 `latest.json` 一致。
