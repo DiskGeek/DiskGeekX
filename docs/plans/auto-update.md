@@ -194,3 +194,9 @@ cargo build --release --locked
 - 默认隐藏结果表格「% parent」独立列，名称列百分比条与行内百分比保留；`SHOW_PCT_COLUMN=true` 恢复。
 - 已发布 `v0.8.6`；0.8.5 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.6`，
   资产大小/哈希/版本与 `latest.json` 一致。
+
+### 0.8.7 补充
+
+- 结果表格使用 Windows Shell 默认文件夹/文件图标，正文 12px、行高 22px；失败回退自绘。
+- 已发布 `v0.8.7`；0.8.6 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.7`，
+  资产大小/哈希/版本与 `latest.json` 一致。

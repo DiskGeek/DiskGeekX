@@ -30,7 +30,7 @@ main.rs ──► cli.rs ──► scan::start() ──► ScanEvent 流 ──�
 | `scan/win.rs` | Win32 辅助：宽字符串、句柄 RAII、页对齐缓冲 |
 | `app.rs` | 应用状态：驱动器枚举、事件泵（每帧限量消费，避免大卷扫描掉帧）、排除路径剪枝、导出、最近扫描、错误文案 |
 | `shell.rs` | Windows Shell 集成：移入回收站（`SHFileOperationW`）、原生右键菜单（`IContextMenu`）；仅界面在用户确认后调用，CLI 不经过此路径 |
-| `ui/*` | egui 视图：主题常量、首页、命令条、结果表格、treemap、右键菜单、设置窗口（语言/主题/更新/关于）、状态栏、输入与截图钩子 |
+| `ui/*` | egui 视图：主题常量、首页、命令条、结果表格（Windows Shell 图标）、treemap、右键菜单、设置窗口（语言/主题/更新/关于）、状态栏、输入与截图钩子 |
 | `cli.rs` | 参数解析（位置参数与长选项等价）、CLI 执行、退出码、错误落盘 |
 | `export.rs` | CSV/JSON 流式写出（逐条写、按需沿父链构造相对路径，内存与节点总数无关） |
 | `report.rs` | Agent 报告（`spacelens.agent-report/1`）与自描述契约（`spacelens.contract/1`） |
