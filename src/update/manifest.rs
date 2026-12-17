@@ -293,6 +293,14 @@ mod tests {
     }
 
     #[test]
+    fn rejects_oversized_notes() {
+        let huge = "x".repeat(MAX_NOTE_BYTES + 1);
+        let body = sample_with_notes(&format!(r#"{{"en":"{huge}"}}"#));
+        let err = parse(body.as_bytes()).unwrap_err();
+        assert!(err.to_string().contains("超过"), "{err}");
+    }
+
+    #[test]
     fn tolerates_bom_and_unknown_fields() {
         let mut body = sample();
         body = body.replace("\"version\"", "\"extra\": 1, \"version\"");

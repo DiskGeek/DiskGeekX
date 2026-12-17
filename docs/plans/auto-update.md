@@ -215,3 +215,10 @@ cargo build --release --locked
 - 隐藏项文字灰度提高到 68%，选中时使用正文色；隐藏项图标保持 Windows 原色。
 - 已发布 `v0.8.8`；0.8.7 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.8`，
   资产大小/哈希/版本与 `latest.json` 一致。
+
+### 0.8.9 补充
+
+- 更新对话框直接显示按界面语言选择的发布说明；清单新增可选 `notes`，缺失语言回退英文，
+  旧的 `notes_url` 清单继续兼容。
+- 已发布 `v0.8.9`；0.8.8 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.9`，
+  资产大小/哈希/版本与 `latest.json` 一致，清单含 `notes.en`/`notes.zh-CN`。
