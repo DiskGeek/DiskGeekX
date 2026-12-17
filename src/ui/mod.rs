@@ -20,6 +20,7 @@ pub mod menu;
 pub mod mock;
 pub mod progress;
 pub mod settings;
+pub mod shell_icons;
 pub mod statusbar;
 pub mod table;
 pub mod theme;
@@ -126,6 +127,8 @@ pub struct UiState {
     pub settings_open: bool,
     /// 设置窗口当前分区（语言/主题/检查更新/关于）。
     pub settings_section: settings::Section,
+    /// Windows Shell 默认文件夹/文件图标缓存（按扩展名）。
+    pub shell_icons: shell_icons::Cache,
     /// 是否有原生模态对话框（确认框/文件夹选择/Shell 菜单）正在阻塞。
     /// 模态循环期间 eframe 仍可能重入 `update`；此时必须直接返回，避免再次打开
     /// 同一个对话框形成递归消息泵（栈溢出）。
@@ -180,6 +183,7 @@ impl Default for UiState {
             update: update::UpdateState::default(),
             settings_open: false,
             settings_section: settings::Section::default(),
+            shell_icons: shell_icons::Cache::default(),
             native_modal_active: false,
             delete_result: None,
         }

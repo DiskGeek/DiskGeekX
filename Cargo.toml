@@ -1,6 +1,6 @@
 [package]
 name = "spacelens"
-version = "0.8.6"
+version = "0.8.7"
 edition = "2021"
 build = "build.rs"
 description = "Disk Geek X - NTFS MFT fast disk usage analyzer (Rust + egui native)"
@@ -43,6 +43,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_WindowsAndMessaging",
     # 原生标题栏跟随主题：DwmSetWindowAttribute(DWMWA_USE_IMMERSIVE_DARK_MODE)
     "Win32_Graphics_Dwm",
+    # 结果表格使用 Windows Shell 默认文件夹/文件图标（HICON → RGBA）
+    "Win32_Graphics_Gdi",
     # i18n：GetUserDefaultUILanguage / GetUserDefaultLocaleName 取系统语言
     "Win32_Globalization",
     # 主题：读注册表 AppsUseLightTheme 判定系统深浅色

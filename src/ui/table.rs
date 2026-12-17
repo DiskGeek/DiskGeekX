@@ -907,9 +907,9 @@ fn draw_row(
         Align2::LEFT_CENTER,
         pct_text(pct),
         if selected {
-            theme::semi(theme::FS_SMALL)
+            theme::semi(theme::FS_TABLE)
         } else {
-            theme::body(theme::FS_SMALL)
+            theme::body(theme::FS_TABLE)
         },
         if selected {
             theme::pct_text_sel()
@@ -919,21 +919,35 @@ fn draw_row(
     );
     x += theme::PCTNUM_W;
 
-    // 图标（14×14 + margin-right 6）
-    let icon_rect = Rect::from_min_size(egui::pos2(x, cy - 7.0), Vec2::splat(14.0));
-    if e.is_dir() {
+    // 图标（16×16 + margin-right 6）：优先用 Windows Shell 默认图标，失败再退回自绘。
+    let dim = is_dimmed(e);
+    let icon_rect = Rect::from_min_size(egui::pos2(x, cy - 8.0), Vec2::splat(16.0));
+    let icon_key = crate::ui::shell_icons::Key::for_entry(&e.name, e.is_dir());
+    if let Some(tex) = st.shell_icons.texture(ui.ctx(), &icon_key) {
+        let tint = if dim {
+            Color32::from_white_alpha(120)
+        } else {
+            Color32::WHITE
+        };
+        ui.painter().image(
+            tex.id(),
+            icon_rect,
+            Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            tint,
+        );
+    } else if e.is_dir() {
         icons::folder(ui.painter(), icon_rect, row_text_color(theme::folder_icon(), e));
     } else {
         icons::file(ui.painter(), icon_rect, row_text_color(theme::text_3(), e));
     }
-    x += 14.0 + 6.0;
+    x += 16.0 + 6.0;
 
     // 名称（筛选命中片段高亮 `.hit`）
     let name_rect = Rect::from_min_max(
         egui::pos2(x, rect.top()),
         egui::pos2(rect.left() + name_w - theme::CELL_PAD, rect.bottom()),
     );
-    draw_name(ui, name_rect, &e.name, name_filter, is_dimmed(e));
+    draw_name(ui, name_rect, &e.name, name_filter, dim);
 
     // 数值列（右对齐 + tabular）
     let cols = col_rects(rect.left(), rect.top(), rect.width(), rect.height());

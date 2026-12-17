@@ -19,7 +19,8 @@ pub const TITLEBAR_H: f32 = 36.0;
 pub const CMDBAR_H: f32 = 52.0;
 pub const STATUSBAR_H: f32 = 28.0;
 pub const TABLE_HEAD_H: f32 = 30.0;
-pub const ROW_H: f32 = 26.0;
+/// 与 Windows 资源管理器 100% DPI 的列表行高一致（9pt 文字 + 16px 小图标）。
+pub const ROW_H: f32 = 22.0;
 pub const TREEMAP_RATIO: f32 = 0.38;
 pub const TREEMAP_MIN_W: f32 = 260.0;
 pub const TREEMAP_MAX_RATIO: f32 = 0.6;
@@ -629,7 +630,8 @@ pub const CHART_TEXT_2: Color32 = Color32::from_rgb(0x89, 0x90, 0x9A);
 
 // ---------- 字号 ----------
 pub const FS_BODY: f32 = 13.0;
-pub const FS_TABLE: f32 = 12.5;
+/// 表格正文：Windows 资源管理器 100% DPI 下默认 9pt Segoe UI = 12px。
+pub const FS_TABLE: f32 = 12.0;
 pub const FS_HEAD: f32 = 12.0;
 pub const FS_SMALL: f32 = 11.5;
 pub const FS_HOME_TITLE: f32 = 19.0;
