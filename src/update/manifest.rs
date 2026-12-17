@@ -7,6 +7,10 @@
 //!   "version": "0.6.0",
 //!   "published_at": "2026-12-20T00:00:00Z",
 //!   "notes_url": "https://github.com/<owner>/DiskGeekX/releases/tag/v0.6.0",
+//!   "notes": {
+//!     "en": "### What's new\n- …",
+//!     "zh-CN": "### 更新内容\n- …"
+//!   },
 //!   "mandatory": false,
 //!   "asset": {
 //!     "url": "https://github.com/<owner>/DiskGeekX/releases/download/v0.6.0/DiskGeekX.exe",
@@ -23,6 +27,14 @@
 
 use super::url;
 use super::{UpdateError, MAX_ASSET_BYTES, MANIFEST_SCHEMA, Version};
+use std::collections::BTreeMap;
+
+/// 单个语言的发布说明上限（防止不可信清单塞入超大文本）。
+const MAX_NOTE_BYTES: usize = 8 * 1024;
+/// 所有语言的发布说明总上限。
+const MAX_NOTES_BYTES: usize = 32 * 1024;
+/// 发布说明语言数量上限。
+const MAX_NOTE_LANGS: usize = 24;
 
 #[derive(Debug, Clone, serde::Deserialize)]
 struct RawManifest {
@@ -34,6 +46,8 @@ struct RawManifest {
     published_at: Option<String>,
     #[serde(default)]
     notes_url: Option<String>,
+    #[serde(default)]
+    notes: Option<BTreeMap<String, String>>,
     #[serde(default)]
     mandatory: Option<bool>,
     asset: RawAsset,
@@ -61,6 +75,8 @@ pub struct Release {
     pub sha256: String,
     /// 发布说明页（可选，https）。
     pub notes_url: Option<String>,
+    /// 按 BCP-47 标签分语言的发布说明；缺失语言时客户端回退英文。
+    pub notes: BTreeMap<String, String>,
     /// 发布时间（清单原样保留，展示用）。
     pub published_at: Option<String>,
     /// 是否强制更新（稳定版恒为 false；字段预留给将来的安全更新）。
@@ -71,6 +87,24 @@ impl Release {
     /// 相对于当前版本是否"更新"。
     pub fn is_newer_than(&self, current: Version) -> bool {
         self.version > current
+    }
+
+    /// 取当前语言的发布说明；该语言没有时回退英文，再没有返回 `None`。
+    pub fn notes_for(&self, lang: &str) -> Option<&str> {
+        let wanted = lang.trim();
+        if !wanted.is_empty() {
+            if let Some((_, text)) = self
+                .notes
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(wanted))
+            {
+                return Some(text);
+            }
+        }
+        self.notes
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case("en"))
+            .map(|(_, text)| text.as_str())
     }
 }
 
@@ -136,6 +170,45 @@ pub fn parse(bytes: &[u8]) -> Result<Release, UpdateError> {
         }
     }
 
+    let mut notes = BTreeMap::new();
+    if let Some(raw_notes) = raw.notes {
+        if raw_notes.len() > MAX_NOTE_LANGS {
+            return Err(UpdateError::InvalidManifest(format!(
+                "发布说明语言数 {} 超过上限 {MAX_NOTE_LANGS}",
+                raw_notes.len()
+            )));
+        }
+        let mut total = 0usize;
+        for (lang, text) in raw_notes {
+            let lang = lang.trim();
+            if lang.is_empty() {
+                continue;
+            }
+            if lang.len() > 32 {
+                return Err(UpdateError::InvalidManifest(format!(
+                    "发布说明语言标签过长：{lang}"
+                )));
+            }
+            let text = text.replace("\r\n", "\n").replace('\r', "\n");
+            let text = text.trim();
+            if text.is_empty() {
+                continue;
+            }
+            if text.len() > MAX_NOTE_BYTES {
+                return Err(UpdateError::InvalidManifest(format!(
+                    "语言 {lang} 的发布说明超过 {MAX_NOTE_BYTES} 字节"
+                )));
+            }
+            total += text.len();
+            notes.insert(lang.to_string(), text.to_string());
+        }
+        if total > MAX_NOTES_BYTES {
+            return Err(UpdateError::InvalidManifest(format!(
+                "发布说明总大小 {total} 超过上限 {MAX_NOTES_BYTES}"
+            )));
+        }
+    }
+
     Ok(Release {
         version,
         version_text: raw.version.trim().to_string(),
@@ -146,6 +219,7 @@ pub fn parse(bytes: &[u8]) -> Result<Release, UpdateError> {
             .notes_url
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty()),
+        notes,
         published_at: raw
             .published_at
             .map(|s| s.trim().to_string())
@@ -184,6 +258,38 @@ mod tests {
         assert_eq!(r.sha256.len(), 64);
         assert!(!r.mandatory);
         assert!(r.is_newer_than(Version::parse("0.5.0").unwrap()));
+    }
+
+    fn sample_with_notes(notes: &str) -> String {
+        sample().replace("\"mandatory\"", &format!("\"notes\": {notes}, \"mandatory\""))
+    }
+
+    #[test]
+    fn localized_notes_match_language_and_fall_back_to_english() {
+        let body = sample_with_notes(
+            r####"{"en":"### English notes\n- Fix","zh-CN":"### 中文说明\n- 修复"}"####,
+        );
+        let r = parse(body.as_bytes()).expect("应解析成功");
+        assert_eq!(r.notes_for("en"), Some("### English notes\n- Fix"));
+        assert_eq!(r.notes_for("zh-CN"), Some("### 中文说明\n- 修复"));
+        assert_eq!(
+            r.notes_for("zh-TW"),
+            Some("### English notes\n- Fix"),
+            "没有繁体说明时必须回退英文，不能拿简体顶替"
+        );
+        assert_eq!(
+            r.notes_for("ja"),
+            Some("### English notes\n- Fix"),
+            "没有对应语言时回退英文"
+        );
+    }
+
+    #[test]
+    fn empty_notes_are_ignored() {
+        let body = sample_with_notes(r####"{"en":"   ","zh-CN":""}"####);
+        let r = parse(body.as_bytes()).expect("空说明不应让清单失效");
+        assert!(r.notes.is_empty());
+        assert_eq!(r.notes_for("zh-CN"), None);
     }
 
     #[test]

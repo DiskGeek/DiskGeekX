@@ -397,7 +397,22 @@ pub fn dialog(app: &mut SpaceLensApp, ctx: &egui::Context) {
                         .size(theme::FS_BODY)
                         .strong(),
                     );
-                    if let Some(notes) = &release.notes_url {
+                    if let Some(notes) = release.notes_for(crate::i18n::lang().tag()) {
+                        ui_egui.add_space(6.0);
+                        ui_egui.label(
+                            egui::RichText::new(t(Key::UpdateNotes))
+                                .strong()
+                                .size(theme::FS_TABLE)
+                                .color(theme::text_2()),
+                        );
+                        egui::ScrollArea::vertical()
+                            .max_height(180.0)
+                            .auto_shrink([false, true])
+                            .show(ui_egui, |ui_notes| {
+                                ui_notes.set_width(ui_notes.available_width());
+                                release_notes(ui_notes, notes);
+                            });
+                    } else if let Some(notes) = &release.notes_url {
                         ui_egui.hyperlink_to(t(Key::UpdateNotes), notes);
                     }
                     ui_egui.add_space(10.0);
@@ -525,6 +540,50 @@ fn format_bytes(bytes: u64) -> String {
         format!("{:.0} KB", b / KB)
     } else {
         format!("{} B", bytes)
+    }
+}
+
+/// 展示清单里的轻量 Markdown 发布说明：标题加粗、`- ` 转项目符号，其余按正文换行。
+fn release_notes(ui: &mut egui::Ui, text: &str) {
+    for raw in text.lines() {
+        let line = raw.trim_end();
+        if line.is_empty() || line == "---" {
+            ui.add_space(3.0);
+            continue;
+        }
+        let line = line.replace("**", "");
+        if let Some(heading) = line
+            .strip_prefix("### ")
+            .or_else(|| line.strip_prefix("## "))
+            .or_else(|| line.strip_prefix("# "))
+        {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(heading)
+                        .strong()
+                        .size(theme::FS_TABLE),
+                )
+                .wrap(),
+            );
+        } else if let Some(item) = line.strip_prefix("- ") {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(format!("• {item}"))
+                        .size(theme::FS_TABLE)
+                        .color(theme::text_2()),
+                )
+                .wrap(),
+            );
+        } else {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(line)
+                        .size(theme::FS_TABLE)
+                        .color(theme::text_2()),
+                )
+                .wrap(),
+            );
+        }
     }
 }
 

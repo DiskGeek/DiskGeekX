@@ -40,6 +40,10 @@
   "version": "0.6.0",
   "published_at": "2026-12-20T00:00:00Z",
   "notes_url": "https://github.com/<owner>/DiskGeekX/releases/tag/v0.6.0",
+  "notes": {
+    "en": "### What's new\n- …",
+    "zh-CN": "### 更新内容\n- …"
+  },
   "mandatory": false,
   "asset": {
     "url": "https://github.com/<owner>/DiskGeekX/releases/download/v0.6.0/DiskGeekX.exe",
@@ -56,6 +60,10 @@
 - 资产 URL 必须 https、主机在白名单（`github.com` / `*.githubusercontent.com`）；
 - `size` ∈ (0, 64 MiB]；`sha256` 必须 64 位十六进制；
 - `notes_url` 若存在必须 https；
+- `notes` 可选，按 BCP-47 语言标签（`en`、`zh-CN`、`zh-TW`…）提供发布说明；
+  单语言 ≤8 KiB、总大小 ≤32 KiB、语言数 ≤24；空白条目忽略；
+- 客户端优先使用当前界面语言的 `notes`；该语言不存在时回退 `en`；再没有则退回
+  `notes_url` 链接（兼容 0.8.8 及更早清单）。不会用简体中文顶替繁体中文。
 - `channel` 若存在必须是 `stable`。
 
 更新源地址：编译期 `DGX_UPDATE_URL`，未设置时用 `DEFAULT_MANIFEST_URL`（含 `OWNER` 占位符）。
@@ -112,7 +120,8 @@
 1. 配置提交者身份，创建首次提交（已完成）；
 2. 建公开仓库并推送 `main`；
 3. 构建 0.6.0：`DGX_UPDATE_URL=https://github.com/<owner>/DiskGeekX/releases/latest/download/latest.json`；
-4. 生成 `latest.json`（`scripts/make-update-manifest.ps1`：自动核对 EXE 版本、大小与 SHA-256），与 EXE 一起上传为 release 资产；
+4. 生成 `latest.json`（`scripts/make-update-manifest.ps1`：自动核对 EXE 版本、大小与 SHA-256，
+   并从 `RELEASE-NOTES.md` 的 `## English` / `## 中文` 段落生成 `notes`），与 EXE 一起上传为 release 资产；
 5. 用 0.5.0 或 0.6.0 的前一候选包实测一次（U7），把结果填入单版验收记录。
 
 ```powershell

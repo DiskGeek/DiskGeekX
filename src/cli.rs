@@ -1055,6 +1055,7 @@ mod tests {
             size: 123,
             sha256: "00".repeat(32),
             notes_url: Some("https://github.com/o/r/releases/tag/v".into()),
+            notes: Default::default(),
             published_at: Some("2026-12-20T00:00:00Z".into()),
             mandatory: false,
         }
