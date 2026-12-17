@@ -145,6 +145,38 @@ pub fn show(app: &mut SpaceLensApp, ui: &mut egui::Ui) {
         x += theme::measure(painter, text, font);
     }
 
+    // 排除规则计数：只提示，不提供管理入口（管理统一在设置 → 排除管理）。
+    let rules = app.state.exclusion_rules();
+    if !rules.is_empty() {
+        let session = rules.iter().filter(|r| !r.permanent).count();
+        let permanent = rules.iter().filter(|r| r.permanent).count();
+        let count_text = crate::tf!(crate::i18n::Key::ExcludedCount, n = rules.len());
+        let count_x = x + ST_PAD * 2.0;
+        let count_w = theme::measure(painter, &count_text, &small);
+        painter.text(
+            egui::pos2(count_x, cy),
+            Align2::LEFT_CENTER,
+            &count_text,
+            small.clone(),
+            normal,
+        );
+        let hit = egui::Rect::from_min_size(
+            egui::pos2(count_x - 4.0, cy - 10.0),
+            egui::vec2(count_w + 8.0, 20.0),
+        );
+        ui.interact(
+            hit,
+            egui::Id::new("spacelens-excluded-count"),
+            egui::Sense::hover(),
+        )
+        .on_hover_text(crate::tf!(
+            crate::i18n::Key::ExcludedCountHover,
+            session = session,
+            permanent = permanent
+        ));
+        x = count_x + count_w;
+    }
+
     // ---- 中：「N 项已选」，紧跟左侧状态项之后（`.st{padding:0 10px}`）----
     // 多选：数量与合计在设置选择时已算好，这里不再扫全树（65 万条目时曾每帧 O(n)）。
     // S4-12：只有**结果态**才显示；首页 / 扫描中显示「0 项已选」会误导成已有可操作选择。

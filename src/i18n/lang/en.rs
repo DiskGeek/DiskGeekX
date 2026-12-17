@@ -68,8 +68,8 @@ pub fn t(k: Key) -> &'static str {
         Key::CopyFullPath => "Copy full path",
         Key::ExpandSubtree => "Expand subtree",
         Key::Rescan => "Rescan",
-        Key::ExcludeTemp => "Temporarily exclude",
-        Key::ExcludePermanent => "Permanently exclude",
+        Key::ExcludeTemp => "Exclude for this session",
+        Key::ExcludePermanent => "Always exclude",
         Key::MoreCommands => "More Windows commands",
         Key::DeleteToRecycleBin => "Delete to Recycle Bin",
         Key::ShellMenuFailed => "Could not open the Windows menu: {e}",
@@ -77,6 +77,26 @@ pub fn t(k: Key) -> &'static str {
         Key::ExcludedTemp => "Excluded for this session: {name}",
         Key::ExcludedPermanent => "Permanently excluded: {name} (saved to settings)",
         Key::ExcludeFailed => "Could not save the exclusion list: {e}",
+        Key::Exclusions => "Exclusions",
+        Key::ExclusionsEmpty => "No exclusions",
+        Key::ExclusionsHelp => {
+            "Restoring a rule only removes it from this list; no files on disk are changed."
+        }
+        Key::ExcludedCount => "{n} excluded",
+        Key::ExcludedCountHover => {
+            "This session: {session} · Always: {permanent}\nManage them in Settings → Exclusions."
+        }
+        Key::ScopeSession => "This session",
+        Key::ScopePermanent => "Always",
+        Key::Restore => "Restore",
+        Key::RestoreAllSession => "Restore all session ({n})",
+        Key::RestoreAll => "Restore all ({n})",
+        Key::ExclusionsPending => "Exclusion rules changed. Rescan to apply.",
+        Key::RescanNow => "Rescan now",
+        Key::ExclusionUpdateFailed => "Could not update exclusions: {e}",
+        Key::ExclusionCoveredBy => {
+            "Restored, but this path is still covered by the parent rule: {path}"
+        }
         Key::DeleteConfirm => {
             "Move \"{name}\" to the Recycle Bin?\n\nIt can be restored from the Recycle Bin."
         }

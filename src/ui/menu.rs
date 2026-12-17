@@ -525,8 +525,8 @@ mod tests {
                 "复制名称",
                 "展开子树",
                 "重新扫描",
-                "临时排除",
-                "永久排除",
+                "本次运行排除",
+                "始终排除",
                 "删除到回收站",
                 "更多 Windows 命令",
             ]
@@ -539,8 +539,8 @@ mod tests {
     fn destructive_items_are_enabled_and_dispatched() {
         let items = context_items(true);
         for (idx, label, want) in [
-            (8, "临时排除", ItemKind::Normal),
-            (9, "永久排除", ItemKind::Normal),
+            (8, "本次运行排除", ItemKind::Normal),
+            (9, "始终排除", ItemKind::Normal),
             (11, "删除到回收站", ItemKind::Danger),
             (13, "更多 Windows 命令", ItemKind::Normal),
         ] {

@@ -6,25 +6,28 @@
 
 use egui::{Align, Align2, Layout, Rect, RichText, Rounding, Sense, Vec2};
 
+use crate::app::{AppState, ToastKind};
 use crate::i18n::{self, Key};
 use crate::settings::{LanguagePref, ThemePref};
-use crate::ui::{centered_window_pos, icons, theme, update::Phase, SpaceLensApp};
+use crate::ui::{centered_window_pos, icons, theme, update::Phase, SpaceLensApp, UiState};
 
-/// 设置窗口左侧列表的四个分区。
+/// 设置窗口左侧列表的分区。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Section {
     #[default]
     Language,
     Theme,
+    Exclusions,
     Update,
     About,
 }
 
 impl Section {
     /// 列表顺序（固定）。
-    pub const ALL: [Section; 4] = [
+    pub const ALL: [Section; 5] = [
         Section::Language,
         Section::Theme,
+        Section::Exclusions,
         Section::Update,
         Section::About,
     ];
@@ -33,6 +36,7 @@ impl Section {
         match self {
             Section::Language => i18n::t(Key::Language),
             Section::Theme => i18n::t(Key::Theme),
+            Section::Exclusions => i18n::t(Key::Exclusions),
             Section::Update => i18n::t(Key::CheckForUpdates),
             Section::About => i18n::t(Key::About),
         }
@@ -96,21 +100,21 @@ pub fn dialog(app: &mut SpaceLensApp, ctx: &egui::Context) {
         .resizable(false)
         .movable(true)
         // 不要用 anchor 定位：它会把窗口钉死在屏幕中央，标题栏无法拖动。
-        .default_pos(centered_window_pos(ctx, egui::vec2(640.0, 450.0)))
-        .fixed_size(egui::vec2(640.0, 400.0))
+        .default_pos(centered_window_pos(ctx, egui::vec2(700.0, 500.0)))
+        .fixed_size(egui::vec2(700.0, 470.0))
         .open(&mut open)
         .show(ctx, |ui_egui| {
             // `Window` 在不可缩放时会按内容自动收窄；用 min_* 把两栏撑到设计宽度。
-            ui_egui.set_min_width(620.0);
-            ui_egui.set_min_height(350.0);
+            ui_egui.set_min_width(680.0);
+            ui_egui.set_min_height(420.0);
             ui_egui.horizontal_top(|ui_egui| {
                 // 左侧列表：固定 150px。
                 ui_egui.allocate_ui_with_layout(
-                    Vec2::new(160.0, 350.0),
+                    Vec2::new(160.0, 420.0),
                     Layout::top_down(Align::LEFT),
                     |ui_nav| {
                         ui_nav.set_min_width(160.0);
-                        ui_nav.set_min_height(350.0);
+                        ui_nav.set_min_height(420.0);
                         ui_nav.spacing_mut().item_spacing.y = 2.0;
                         for s in Section::ALL {
                             if nav_row(ui_nav, s.label(), s == section).clicked() {
@@ -124,17 +128,23 @@ pub fn dialog(app: &mut SpaceLensApp, ctx: &egui::Context) {
 
                 // 右侧内容：固定宽度，避免切换分区时窗口跳动。
                 ui_egui.allocate_ui_with_layout(
-                    Vec2::new(440.0, 350.0),
+                    Vec2::new(500.0, 420.0),
                     Layout::top_down(Align::LEFT),
                     |ui_body| {
-                        ui_body.set_min_width(430.0);
-                        ui_body.set_min_height(350.0);
+                        ui_body.set_min_width(490.0);
+                        ui_body.set_min_height(420.0);
                         ui_body.add_space(4.0);
                         ui_body.heading(section.label());
                         ui_body.add_space(10.0);
                         match section {
                             Section::Language => language_page(ui_body, state),
                             Section::Theme => theme_page(ui_body, state),
+                            Section::Exclusions => exclusions_page(
+                                ui_body,
+                                state,
+                                ui,
+                                &mut close_after,
+                            ),
                             Section::Update => {
                                 update_page(ui_body, state, ui, ctx, &mut close_after)
                             }
@@ -328,13 +338,147 @@ fn about_page(ui: &mut egui::Ui) {
     );
     ui.add_space(14.0);
 
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(format!("{}:", i18n::t(Key::Contact)));
         ui.hyperlink_to(
             crate::brand::CONTACT_EMAIL,
             format!("mailto:{}", crate::brand::CONTACT_EMAIL),
         );
     });
+}
+
+/// 排除管理：规则列表、范围切换、单项/批量恢复。
+///
+/// 恢复只移除规则，不删除磁盘文件；范围切换只改变规则保留多久，不影响当前结果。
+fn exclusions_page(
+    ui: &mut egui::Ui,
+    state: &mut AppState,
+    ui_state: &mut UiState,
+    close_after: &mut bool,
+) {
+    ui.label(
+        RichText::new(i18n::t(Key::ExclusionsHelp))
+            .size(theme::FS_SMALL)
+            .color(theme::text_2()),
+    );
+    ui.add_space(8.0);
+
+    let rules = state.exclusion_rules();
+    let session_count = rules.iter().filter(|r| !r.permanent).count();
+
+    if state.exclusions_need_rescan() {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                RichText::new(i18n::t(Key::ExclusionsPending))
+                    .size(theme::FS_TABLE)
+                    .color(theme::amber_text()),
+            );
+            if ui.button(i18n::t(Key::RescanNow)).clicked() {
+                ui_state.exclusion_rescan_requested = true;
+                *close_after = true;
+            }
+        });
+        ui.add_space(6.0);
+    }
+
+    ui.horizontal_wrapped(|ui| {
+        let session_label =
+            crate::tf!(Key::RestoreAllSession, n = session_count.to_string());
+        if ui
+            .add_enabled(session_count > 0, egui::Button::new(session_label))
+            .clicked()
+        {
+            state.restore_all_session_exclusions();
+        }
+        let all_label = crate::tf!(Key::RestoreAll, n = rules.len().to_string());
+        if ui
+            .add_enabled(!rules.is_empty(), egui::Button::new(all_label))
+            .clicked()
+        {
+            if let Err(e) = state.restore_all_exclusions() {
+                state.note(
+                    ToastKind::Error,
+                    crate::tf!(Key::ExclusionUpdateFailed, e = e),
+                );
+            }
+        }
+    });
+    ui.add_space(6.0);
+    ui.separator();
+
+    if rules.is_empty() {
+        ui.add_space(30.0);
+        ui.vertical_centered(|ui| {
+            ui.label(
+                RichText::new(i18n::t(Key::ExclusionsEmpty))
+                    .size(theme::FS_BODY)
+                    .color(theme::text_3()),
+            );
+        });
+        return;
+    }
+
+    egui::ScrollArea::vertical()
+        .max_height(235.0)
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            for rule in &rules {
+                ui.add_space(4.0);
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(&rule.path)
+                            .size(theme::FS_TABLE)
+                            .color(theme::text()),
+                    )
+                    .wrap(),
+                );
+                ui.horizontal(|ui| {
+                    let session = ui.selectable_label(
+                        !rule.permanent,
+                        i18n::t(Key::ScopeSession),
+                    );
+                    let permanent = ui.selectable_label(
+                        rule.permanent,
+                        i18n::t(Key::ScopePermanent),
+                    );
+                    let wanted = if permanent.clicked() && !rule.permanent {
+                        Some(true)
+                    } else if session.clicked() && rule.permanent {
+                        Some(false)
+                    } else {
+                        None
+                    };
+                    if let Some(wanted) = wanted {
+                        if let Err(e) = state.set_exclusion_scope(&rule.path, wanted) {
+                            state.note(
+                                ToastKind::Error,
+                                crate::tf!(Key::ExclusionUpdateFailed, e = e),
+                            );
+                        }
+                    }
+
+                    ui.with_layout(
+                        egui::Layout::right_to_left(egui::Align::Center),
+                        |ui| {
+                            if ui.button(i18n::t(Key::Restore)).clicked() {
+                                match state.restore_exclusion(&rule.path) {
+                                    Ok(Some(parent)) => state.note(
+                                        ToastKind::Info,
+                                        crate::tf!(Key::ExclusionCoveredBy, path = parent),
+                                    ),
+                                    Ok(None) => {}
+                                    Err(e) => state.note(
+                                        ToastKind::Error,
+                                        crate::tf!(Key::ExclusionUpdateFailed, e = e),
+                                    ),
+                                }
+                            }
+                        },
+                    );
+                });
+                ui.separator();
+            }
+        });
 }
 
 #[cfg(test)]
@@ -348,6 +492,7 @@ mod tests {
             [
                 Section::Language,
                 Section::Theme,
+                Section::Exclusions,
                 Section::Update,
                 Section::About
             ]

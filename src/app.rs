@@ -506,6 +506,18 @@ impl RecentScan {
 /// 「最近扫描」最多保留的条数（FIFO 淘汰）。
 pub const RECENT_SCAN_LIMIT: usize = 8;
 
+fn normalize_exclusion(path: &str) -> String {
+    path.trim().trim_end_matches(['\\', '/']).to_string()
+}
+
+/// 一条 GUI 排除规则（路径 + 生效范围）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExclusionRule {
+    pub path: String,
+    /// `true` = 始终排除（写入设置）；`false` = 仅本次运行。
+    pub permanent: bool,
+}
+
 /// 全局应用状态。UI 只读/写自己关心的字段，不直接碰扫描线程。
 pub struct AppState {
     pub view: ViewState,
@@ -536,6 +548,9 @@ pub struct AppState {
     pub recent: Vec<RecentScan>,
     /// 本次运行内的临时排除路径（「临时排除」写入；**不落盘**，重启清空）。
     pub session_exclusions: Vec<String>,
+    /// 当前结果树是在旧规则下剪枝的；恢复规则后需重扫才能看到被排除项。
+    /// 仅成功取得新结果时清除；取消/失败保持。
+    pub exclusions_pending_refresh: bool,
     /// 一次性提示（导出/取消/错误）；`None` 或已过期时 UI 不显示。
     pub toast: Option<Toast>,
 }
@@ -582,6 +597,7 @@ impl AppState {
             last_export_dir: None,
             recent: Vec::new(),
             session_exclusions: Vec::new(),
+            exclusions_pending_refresh: false,
             toast: None,
         }
     }
@@ -696,6 +712,173 @@ impl AppState {
     /// 当前是否存在任何排除路径。
     pub fn has_exclusions(&self) -> bool {
         !self.settings.excluded_paths.is_empty() || !self.session_exclusions.is_empty()
+    }
+
+    /// 管理页展示用的规则列表：路径去重（大小写不敏感），同一路径永久优先。
+    /// 永久规则排在临时规则之前，组内按路径排序，保证列表稳定。
+    pub fn exclusion_rules(&self) -> Vec<ExclusionRule> {
+        let mut rules: Vec<ExclusionRule> = Vec::new();
+        for (paths, permanent) in [
+            (&self.settings.excluded_paths, true),
+            (&self.session_exclusions, false),
+        ] {
+            for raw in paths {
+                let path = normalize_exclusion(raw);
+                if path.is_empty()
+                    || rules
+                        .iter()
+                        .any(|r| r.path.eq_ignore_ascii_case(&path))
+                {
+                    continue;
+                }
+                rules.push(ExclusionRule { path, permanent });
+            }
+        }
+        rules.sort_by(|a, b| {
+            b.permanent
+                .cmp(&a.permanent)
+                .then_with(|| a.path.to_lowercase().cmp(&b.path.to_lowercase()))
+        });
+        rules
+    }
+
+    /// 当前规则条数（去重后；状态栏「已排除 N 项」）。
+    pub fn exclusion_rule_count(&self) -> usize {
+        self.exclusion_rules().len()
+    }
+
+    /// 当前结果是否需要因恢复规则而重扫。
+    pub fn exclusions_need_rescan(&self) -> bool {
+        self.exclusions_pending_refresh && self.tree.is_some()
+    }
+
+    /// 恢复一条规则（移除该路径在两种范围里的所有精确匹配）。
+    ///
+    /// 返回 `Ok(Some(parent))` 表示恢复成功，但该路径仍被上级规则覆盖；
+    /// 永久规则落盘失败时不做任何修改并返回错误。
+    pub fn restore_exclusion(&mut self, path: &str) -> Result<Option<String>, String> {
+        let path = normalize_exclusion(path);
+        if path.is_empty() {
+            return Err("empty exclusion path".to_string());
+        }
+        let had_permanent = self
+            .settings
+            .excluded_paths
+            .iter()
+            .any(|p| normalize_exclusion(p).eq_ignore_ascii_case(&path));
+        let had_session = self
+            .session_exclusions
+            .iter()
+            .any(|p| normalize_exclusion(p).eq_ignore_ascii_case(&path));
+        if !had_permanent && !had_session {
+            return Err("exclusion rule not found".to_string());
+        }
+
+        if had_permanent {
+            let mut next = self.settings.clone();
+            next.excluded_paths
+                .retain(|p| !normalize_exclusion(p).eq_ignore_ascii_case(&path));
+            next.save().map_err(|e| e.to_string())?;
+            self.settings = next;
+        }
+        self.session_exclusions
+            .retain(|p| !normalize_exclusion(p).eq_ignore_ascii_case(&path));
+        if self.tree.is_some() {
+            self.exclusions_pending_refresh = true;
+        }
+        Ok(self.strict_parent_cover(&path))
+    }
+
+    /// 恢复所有临时规则；返回移除条数。不写设置。
+    pub fn restore_all_session_exclusions(&mut self) -> usize {
+        let removed = self.session_exclusions.len();
+        self.session_exclusions.clear();
+        if removed > 0 && self.tree.is_some() {
+            self.exclusions_pending_refresh = true;
+        }
+        removed
+    }
+
+    /// 恢复全部规则；返回移除条数。永久规则落盘失败时回滚。
+    pub fn restore_all_exclusions(&mut self) -> Result<usize, String> {
+        let removed = self.settings.excluded_paths.len() + self.session_exclusions.len();
+        if removed == 0 {
+            return Ok(0);
+        }
+        let old_settings = self.settings.clone();
+        let old_session = self.session_exclusions.clone();
+        let had_permanent = !self.settings.excluded_paths.is_empty();
+        self.settings.excluded_paths.clear();
+        self.session_exclusions.clear();
+        if had_permanent {
+            if let Err(e) = self.settings.save() {
+                self.settings = old_settings;
+                self.session_exclusions = old_session;
+                return Err(e.to_string());
+            }
+        }
+        if self.tree.is_some() {
+            self.exclusions_pending_refresh = true;
+        }
+        Ok(removed)
+    }
+
+    /// 切换一条规则的范围。只改变保留时长，不改变当前结果、不触发重扫。
+    pub fn set_exclusion_scope(&mut self, path: &str, permanent: bool) -> Result<(), String> {
+        let path = normalize_exclusion(path);
+        if path.is_empty() {
+            return Err("empty exclusion path".to_string());
+        }
+        let had_permanent = self
+            .settings
+            .excluded_paths
+            .iter()
+            .any(|p| normalize_exclusion(p).eq_ignore_ascii_case(&path));
+        let had_session = self
+            .session_exclusions
+            .iter()
+            .any(|p| normalize_exclusion(p).eq_ignore_ascii_case(&path));
+        if !had_permanent && !had_session {
+            return Err("exclusion rule not found".to_string());
+        }
+
+        if permanent {
+            if had_permanent {
+                // 已有永久规则（可能同时有临时重复项）→ 只去掉临时重复项。
+                self.session_exclusions
+                    .retain(|p| !normalize_exclusion(p).eq_ignore_ascii_case(&path));
+                return Ok(());
+            }
+            let mut next = self.settings.clone();
+            next.excluded_paths.push(path.clone());
+            next.save().map_err(|e| e.to_string())?;
+            self.settings = next;
+            self.session_exclusions
+                .retain(|p| !normalize_exclusion(p).eq_ignore_ascii_case(&path));
+        } else {
+            if had_permanent {
+                let mut next = self.settings.clone();
+                next.excluded_paths
+                    .retain(|p| !normalize_exclusion(p).eq_ignore_ascii_case(&path));
+                next.save().map_err(|e| e.to_string())?;
+                self.settings = next;
+            }
+            if !self
+                .session_exclusions
+                .iter()
+                .any(|p| normalize_exclusion(p).eq_ignore_ascii_case(&path))
+            {
+                self.session_exclusions.push(path);
+            }
+        }
+        Ok(())
+    }
+
+    /// 恢复后，仍严格覆盖该路径的上级规则（不含路径自身）。
+    fn strict_parent_cover(&self, path: &str) -> Option<String> {
+        self.exclusion_prefixes().into_iter().find(|p| {
+            !p.eq_ignore_ascii_case(path) && crate::model::path_is_under(path, p)
+        })
     }
 
     /// 按当前树的汇总口径重新生成 [`ScanSummary`]（排除剪枝后调用）。
@@ -887,6 +1070,8 @@ impl AppState {
                 self.runtime.finished = true;
                 self.runtime.cancelled = false;
                 self.view = ViewState::Result;
+                // 新结果已按当前规则剪枝，旧的「待重扫」提示到此结束。
+                self.exclusions_pending_refresh = false;
             }
             ScanEvent::Error { kind, message } => {
                 let detail = message.trim().to_string();
@@ -1589,6 +1774,76 @@ mod tests {
             vec!["C:\\Temp".to_string(), "D:\\Cache".to_string()]
         );
         assert!(state.has_exclusions());
+    }
+
+    #[test]
+    fn exclusion_rules_are_deduped_and_permanent_wins() {
+        let (mut state, _) = scripted(vec![]);
+        state.settings.excluded_paths = vec!["C:\\Temp\\".into(), "D:\\Keep".into()];
+        state.session_exclusions = vec!["c:\\temp".into(), "E:\\Session".into()];
+        let rules = state.exclusion_rules();
+        assert_eq!(rules.len(), 3, "同一路径只保留一条");
+        assert_eq!(
+            rules
+                .iter()
+                .find(|r| r.path.eq_ignore_ascii_case("C:\\Temp"))
+                .map(|r| r.permanent),
+            Some(true),
+            "重复路径以永久规则为准"
+        );
+        assert!(rules.last().is_some_and(|r| r.path == "E:\\Session"));
+    }
+
+    #[test]
+    fn restoring_session_rule_reports_covering_parent() {
+        let (mut state, _) = scripted(vec![]);
+        state.settings.excluded_paths = vec!["C:\\Users".into()];
+        state.session_exclusions = vec!["C:\\Users\\Me".into()];
+        state.tree = Some(sample_tree());
+        let parent = state
+            .restore_exclusion("C:\\Users\\Me")
+            .expect("临时规则无需落盘，应恢复成功");
+        assert_eq!(parent.as_deref(), Some("C:\\Users"));
+        assert!(state.session_exclusions.is_empty());
+        assert!(state.exclusions_need_rescan(), "有结果树时必须提示重扫");
+        assert_eq!(state.exclusion_rules().len(), 1);
+    }
+
+    #[test]
+    fn restoring_all_session_rules_keeps_pending_until_successful_rescan() {
+        let (mut state, _) = scripted(vec![]);
+        state.session_exclusions = vec!["C:\\A".into(), "C:\\B".into()];
+        state.tree = Some(sample_tree());
+        assert_eq!(state.restore_all_session_exclusions(), 2);
+        assert!(state.exclusions_need_rescan());
+        state.on_scan_event(ScanEvent::Done {
+            tree: sample_tree(),
+            summary: sample_summary(),
+        });
+        assert!(!state.exclusions_need_rescan(), "成功结果应结束待重扫提示");
+    }
+
+    #[test]
+    fn cancelled_or_failed_scan_does_not_clear_refresh_prompt() {
+        let (mut state, _) = scripted(vec![]);
+        state.tree = Some(sample_tree());
+        state.exclusions_pending_refresh = true;
+        state.on_scan_event(ScanEvent::Error {
+            kind: ScanErrorKind::IoError,
+            message: "boom".into(),
+        });
+        assert!(state.exclusions_need_rescan(), "失败不能把旧结果标为完整");
+        state.on_scan_event(ScanEvent::Cancelled { partial: None });
+        assert!(state.exclusions_need_rescan(), "取消不能把旧结果标为完整");
+    }
+
+    #[test]
+    fn no_tree_means_no_refresh_prompt() {
+        let (mut state, _) = scripted(vec![]);
+        state.session_exclusions = vec!["C:\\A".into()];
+        state.restore_all_session_exclusions();
+        assert!(state.tree.is_none());
+        assert!(!state.exclusions_need_rescan());
     }
 
     // ---- 错误态 ----

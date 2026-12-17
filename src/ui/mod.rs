@@ -129,6 +129,8 @@ pub struct UiState {
     pub settings_section: settings::Section,
     /// Windows Shell 默认文件夹/文件图标缓存（按扩展名）。
     pub shell_icons: shell_icons::Cache,
+    /// 设置页请求「立即重新扫描」；由帧循环在窗口关闭后执行。
+    pub exclusion_rescan_requested: bool,
     /// 是否有原生模态对话框（确认框/文件夹选择/Shell 菜单）正在阻塞。
     /// 模态循环期间 eframe 仍可能重入 `update`；此时必须直接返回，避免再次打开
     /// 同一个对话框形成递归消息泵（栈溢出）。
@@ -184,6 +186,7 @@ impl Default for UiState {
             settings_open: false,
             settings_section: settings::Section::default(),
             shell_icons: shell_icons::Cache::default(),
+            exclusion_rescan_requested: false,
             native_modal_active: false,
             delete_result: None,
         }
@@ -879,9 +882,12 @@ impl SpaceLensApp {
 
         let mut save_error: Option<std::io::Error> = None;
         let _changed = if permanent {
+            let old_settings = self.state.settings.clone();
             let changed = self.state.settings.add_excluded_path(&path);
             if changed {
                 if let Err(e) = self.state.settings.save() {
+                    // 落盘失败时回滚内存，避免界面显示"已永久排除"但重启后消失。
+                    self.state.settings = old_settings;
                     save_error = Some(e);
                 }
             }
@@ -1411,6 +1417,9 @@ impl SpaceLensApp {
                 content = self.error_banner(ui, rect, &err);
             }
         }
+        if self.state.view == ViewState::Result && self.state.exclusions_need_rescan() {
+            content = self.exclusion_refresh_banner(ui, content);
+        }
 
         let show_tm = self.ui.show_treemap;
         let right_w = if show_tm {
@@ -1565,6 +1574,75 @@ impl SpaceLensApp {
         );
         if resp.clicked() {
             self.ui.dismissed_error = Some(text.to_string());
+        }
+
+        Rect::from_min_max(
+            egui::pos2(rect.left(), banner.bottom()),
+            rect.right_bottom(),
+        )
+    }
+
+    /// 恢复排除规则后的「需重扫」提示条；按钮是唯一动作，不会自动扫描。
+    fn exclusion_refresh_banner(&mut self, ui: &mut egui::Ui, rect: Rect) -> Rect {
+        const H: f32 = 36.0;
+        let banner = Rect::from_min_size(rect.min, egui::vec2(rect.width(), H));
+        let painter = ui.painter();
+        painter.rect_filled(
+            banner,
+            Rounding::ZERO,
+            theme::with_alpha(theme::amber(), 0.10),
+        );
+        painter.rect_filled(
+            Rect::from_min_size(banner.min, egui::vec2(3.0, H)),
+            Rounding::ZERO,
+            theme::amber_text(),
+        );
+        theme::hline(
+            painter,
+            banner.left()..=banner.right(),
+            banner.bottom() - 0.5,
+            theme::border(),
+        );
+
+        let font = theme::body(theme::FS_TABLE);
+        let button_text = crate::i18n::t(crate::i18n::Key::RescanNow);
+        let button_w = theme::measure(painter, button_text, &font) + 20.0;
+        let button = Rect::from_min_size(
+            egui::pos2(
+                banner.right() - 12.0 - button_w,
+                banner.center().y - 11.0,
+            ),
+            egui::vec2(button_w, 22.0),
+        );
+        let text_rect = Rect::from_min_max(
+            egui::pos2(banner.left() + 12.0, banner.top()),
+            egui::pos2(button.left() - 10.0, banner.bottom()),
+        );
+        theme::text_elided(
+            painter,
+            text_rect,
+            crate::i18n::t(crate::i18n::Key::ExclusionsPending),
+            font.clone(),
+            theme::amber_text(),
+        );
+
+        let resp = ui.interact(button, Id::new("spacelens-rescan-after-exclusion"), Sense::click());
+        if resp.hovered() {
+            painter.rect_filled(
+                button,
+                Rounding::same(4.0),
+                theme::with_alpha(theme::amber(), 0.18),
+            );
+        }
+        painter.text(
+            button.center(),
+            Align2::CENTER_CENTER,
+            button_text,
+            font,
+            theme::amber_text(),
+        );
+        if resp.clicked() {
+            self.rescan_current();
         }
 
         Rect::from_min_max(
@@ -1802,6 +1880,11 @@ impl eframe::App for SpaceLensApp {
         self.draw_toast(ctx);
         // 设置窗口（齿轮入口）；更新对话框在其之上。
         settings::dialog(self, ctx);
+        if self.ui.exclusion_rescan_requested {
+            self.ui.exclusion_rescan_requested = false;
+            self.ui.settings_open = false;
+            self.rescan_current();
+        }
 
         // 自动更新：后台结果轮询 + 启动时的静默检查 + 对话框（最上层）。
         // 说明：`maybe_auto_check` 只在首帧尝试一次；24h 节流与开关在函数内部判定。
