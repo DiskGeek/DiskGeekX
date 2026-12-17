@@ -188,3 +188,9 @@ cargo build --release --locked
 - 原生确认框/文件夹选择/另存为/Shell 菜单增加模态重入保护，避免消息泵递归耗尽主线程栈。
 - 已发布 `v0.8.5`；0.8.4 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.5`，
   资产大小/哈希/版本与 `latest.json` 一致。
+
+### 0.8.6 补充
+
+- 默认隐藏结果表格「% parent」独立列，名称列百分比条与行内百分比保留；`SHOW_PCT_COLUMN=true` 恢复。
+- 已发布 `v0.8.6`；0.8.5 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.6`，
+  资产大小/哈希/版本与 `latest.json` 一致。
