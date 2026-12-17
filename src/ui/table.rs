@@ -1,4 +1,5 @@
-//! 结果表格：6 列 + 缩进/twisty + 百分比底纹条 + 排序箭头 + 选中 + 筛选高亮。
+//! 结果表格：5 列（`% parent` 列由 [`SHOW_PCT_COLUMN`] 控制，默认隐藏）+ 缩进/twisty +
+//! 百分比底纹条 + 排序箭头 + 选中 + 筛选高亮。
 //!
 //! 结构：#thead / #tbody（`.row` / `.twisty` / `.pctbar` / `.pctnum` / `.hit`）。
 
@@ -10,6 +11,12 @@ use crate::model::attrs;
 use crate::model::Tree;
 use crate::export::fmt;
 use crate::ui::{icons, theme, SortKey, SpaceLensApp, UiState};
+
+/// 是否显示「% parent」独立列。
+///
+/// 2026-12-16 用户要求隐藏该列；名称列里的百分比进度条和行内百分比数字保留。
+/// 以后想恢复，只需把这里改回 `true`。
+const SHOW_PCT_COLUMN: bool = false;
 
 /// 行种类。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -329,7 +336,11 @@ fn col_rects(left: f32, top: f32, width: f32, h: f32) -> [Rect; 6] {
         Rect::from_min_size(egui::pos2(x, top), Vec2::new(w, h))
     };
     let time = take(theme::COL_TIME_W);
-    let pct = take(theme::COL_PCT_W);
+    let pct = take(if SHOW_PCT_COLUMN {
+        theme::COL_PCT_W
+    } else {
+        0.0
+    });
     let files = take(theme::COL_FILES_W);
     let alloc = take(theme::COL_ALLOC_W);
     let size = take(theme::COL_SIZE_W);
@@ -342,7 +353,11 @@ fn name_width(width: f32) -> f32 {
         - theme::COL_SIZE_W
         - theme::COL_ALLOC_W
         - theme::COL_FILES_W
-        - theme::COL_PCT_W
+        - if SHOW_PCT_COLUMN {
+            theme::COL_PCT_W
+        } else {
+            0.0
+        }
         - theme::COL_TIME_W)
         .max(0.0)
 }
@@ -382,6 +397,9 @@ fn header(app: &mut SpaceLensApp, ui: &mut egui::Ui, left: f32, width: f32) {
     let cols = col_rects(rect.left(), rect.top(), rect.width(), rect.height());
     let mut clicked: Option<SortKey> = None;
     for (i, (label, key)) in headers().into_iter().enumerate() {
+        if key == SortKey::Pct && !SHOW_PCT_COLUMN {
+            continue;
+        }
         let col = cols[i];
         let resp = ui.interact(col, Id::new(("spacelens-th", i)), Sense::click());
         if resp.hovered() {
@@ -945,13 +963,15 @@ fn draw_row(
         theme::body(theme::FS_TABLE),
         num_color,
     );
-    theme::text_right(
-        painter,
-        inset(cols[4]),
-        &pct_text(pct),
-        theme::body(theme::FS_TABLE),
-        num_color,
-    );
+    if SHOW_PCT_COLUMN {
+        theme::text_right(
+            painter,
+            inset(cols[4]),
+            &pct_text(pct),
+            theme::body(theme::FS_TABLE),
+            num_color,
+        );
+    }
     theme::text_right(
         painter,
         inset(cols[5]),
