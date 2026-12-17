@@ -831,13 +831,15 @@ pub fn lighten(color: Color32, f: f32) -> Color32 {
     Color32::from_rgb(mix(color.r()), mix(color.g()), mix(color.b()))
 }
 
-/// 隐藏项淡化比例（A15）：隐藏项文字保留 45% 对比度
-/// （与 Windows 资源管理器淡化隐藏项的口径一致）。
-pub const HIDDEN_TEXT_ALPHA: f32 = 0.45;
+/// 隐藏项淡化比例（A15）：隐藏项文字保留 68% 对比度。
+///
+/// 45% 时浅色主题的黑字会淡到 `#8C8C8C`，12px 正文在选中蓝底上几乎看不清；
+/// 68% 对应 `#646464`（文字基色是 `#1B1B1B`），比资源管理器隐藏项的灰度略深，保证白底可读。
+pub const HIDDEN_TEXT_ALPHA: f32 = 0.68;
 
 /// 把前景色按 [`HIDDEN_TEXT_ALPHA`] 叠到**指定底色**上。
 ///
-/// `rgb = fg * 0.45 + bg * 0.55` —— 即「前景以 45% 不透明度画在 `bg` 上」。
+/// `rgb = fg * 0.68 + bg * 0.32` —— 即「前景以 68% 不透明度画在 `bg` 上」。
 ///
 /// 为什么要指定底色：Treemap 的标签是**白色**文字画在**深色方块**上。
 /// 若向 `surface()`（白）混合，白色文字不变 → 淡化是 no-op（A15 真机取色 255 vs 254）。
@@ -854,7 +856,7 @@ pub fn dimmed_over(fg: Color32, bg: Color32) -> Color32 {
 
 /// 隐藏项淡化：把文字色按 [`HIDDEN_TEXT_ALPHA`] 压向**当前主题的** `surface()`。
 ///
-/// 浅色下 `rgb = color * 0.45 + 255 * 0.55`（白不变、黑 → 140）；
+/// 浅色下 `rgb = color * 0.68 + 255 * 0.32`（白不变、黑 → 82）；
 /// 深色下压向深底，白字 → 变暗，同样产生可见差异。
 /// 深色底上的图表标签请用 [`dimmed_over`] 显式指定底色。
 pub fn dimmed(color: Color32) -> Color32 {
@@ -1077,14 +1079,14 @@ mod tests {
         assert_eq!(dimmed(surface()), surface());
     }
 
-    /// A15：黑色按 45% 不透明度叠加在白底上 → 140（约）。
+    /// A15：黑色按 68% 不透明度叠加在白底上 → 82（约）。
     #[test]
-    fn dimmed_black_is_about_140() {
+    fn dimmed_black_is_about_82() {
         let d = dimmed(Color32::BLACK);
         let sum = d.r() as i32 + d.g() as i32 + d.b() as i32;
-        assert_eq!(sum, 420, "黑色应淡化到 140 附近，实得 {d:?}");
+        assert_eq!(sum, 246, "黑色应淡化到 82 附近，实得 {d:?}");
         for c in [d.r(), d.g(), d.b()] {
-            assert!((c as i32 - 140).abs() <= 1, "黑 → 约 140，实得 {c}");
+            assert!((c as i32 - 82).abs() <= 1, "黑 → 约 82，实得 {c}");
         }
     }
 

@@ -914,7 +914,7 @@ fn draw_row(
         if selected {
             theme::pct_text_sel()
         } else {
-            row_text_color(theme::pct_text(), e)
+            row_text_color(theme::pct_text(), e, selected)
         },
     );
     x += theme::PCTNUM_W;
@@ -924,11 +924,8 @@ fn draw_row(
     let icon_rect = Rect::from_min_size(egui::pos2(x, cy - 8.0), Vec2::splat(16.0));
     let icon_key = crate::ui::shell_icons::Key::for_entry(&e.name, e.is_dir());
     if let Some(tex) = st.shell_icons.texture(ui.ctx(), &icon_key) {
-        let tint = if dim {
-            Color32::from_white_alpha(120)
-        } else {
-            Color32::WHITE
-        };
+        // Windows 资源管理器只淡化隐藏项文字，文件夹/文件图标保持原色。
+        let tint = Color32::WHITE;
         ui.painter().image(
             tex.id(),
             icon_rect,
@@ -936,9 +933,17 @@ fn draw_row(
             tint,
         );
     } else if e.is_dir() {
-        icons::folder(ui.painter(), icon_rect, row_text_color(theme::folder_icon(), e));
+        icons::folder(
+            ui.painter(),
+            icon_rect,
+            theme::folder_icon(),
+        );
     } else {
-        icons::file(ui.painter(), icon_rect, row_text_color(theme::text_3(), e));
+        icons::file(
+            ui.painter(),
+            icon_rect,
+            theme::text_3(),
+        );
     }
     x += 16.0 + 6.0;
 
@@ -947,15 +952,15 @@ fn draw_row(
         egui::pos2(x, rect.top()),
         egui::pos2(rect.left() + name_w - theme::CELL_PAD, rect.bottom()),
     );
-    draw_name(ui, name_rect, &e.name, name_filter, dim);
+    draw_name(ui, name_rect, &e.name, name_filter, dim, selected);
 
     // 数值列（右对齐 + tabular）
     let cols = col_rects(rect.left(), rect.top(), rect.width(), rect.height());
     let unit = st.unit;
     let painter = ui.painter();
     // A15：隐藏项的各数值列/时间列统一淡化（经同一个纯函数取色）。
-    let num_color = row_text_color(theme::num_text(), e);
-    let time_color = row_text_color(theme::time_text(), e);
+    let num_color = row_text_color(theme::num_text(), e, selected);
+    let time_color = row_text_color(theme::time_text(), e, selected);
     theme::text_right(
         painter,
         inset(cols[1]),
@@ -1141,9 +1146,11 @@ pub(crate) fn is_dimmed(entry: &crate::model::Entry) -> bool {
 }
 
 /// A15：行内文字/图标取色 —— 隐藏项经 [`theme::dimmed`] 淡化，其余保持 `base`。
-fn row_text_color(base: Color32, entry: &crate::model::Entry) -> Color32 {
-    if is_dimmed(entry) {
-        theme::dimmed(base)
+fn row_text_color(base: Color32, entry: &crate::model::Entry, selected: bool) -> Color32 {
+    if is_dimmed(entry) && !selected {
+        // 数值/时间列本来就是灰色，继续按各自基色淡化会淡到看不清；
+        // 统一压到正文字色的隐藏灰度，和资源管理器的隐藏项一致。
+        theme::dimmed(theme::text())
     } else {
         base
     }
@@ -1159,8 +1166,8 @@ fn hit_background() -> Color32 {
 ///
 /// 淡化只作用于**文字**；命中片段的底色恒为 [`hit_background`]，
 /// 这样「已筛中」与「隐藏」两条信息可以同时可见（筛选高亮 边界 5）。
-fn name_text_color(dim: bool) -> Color32 {
-    if dim {
+fn name_text_color(dim: bool, selected: bool) -> Color32 {
+    if dim && !selected {
         theme::dimmed(theme::text())
     } else {
         theme::text()
@@ -1177,10 +1184,11 @@ fn draw_name(
     name: &str,
     filter: &crate::ui::filter::Filter,
     dim: bool,
+    selected: bool,
 ) {
     let painter = ui.painter();
     let font = theme::body(theme::FS_TABLE);
-    let color = name_text_color(dim);
+    let color = name_text_color(dim, selected);
     let highlight = hit_background();
 
     let mut job = egui::text::LayoutJob::default();
@@ -1983,9 +1991,13 @@ mod tests {
         let base = theme::num_text();
         let hidden = entry_named("hidden1.txt", attrs::HIDDEN);
         let normal = entry_named("visible.txt", 0);
-        assert_eq!(row_text_color(base, &hidden), theme::dimmed(base));
-        assert_eq!(row_text_color(base, &normal), base);
-        assert_ne!(row_text_color(base, &hidden), base);
+        assert_eq!(
+            row_text_color(base, &hidden, false),
+            theme::dimmed(theme::text()),
+            "隐藏项的数值列也统一用可读的隐藏灰度"
+        );
+        assert_eq!(row_text_color(base, &normal, false), base);
+        assert_ne!(row_text_color(base, &hidden, false), base);
     }
 
     /// A15：隐藏 + 系统（如 `$Recycle.Bin`）同样淡化。
@@ -1994,10 +2006,13 @@ mod tests {
         let base = theme::text();
         let both = entry_named("$Recycle.Bin", attrs::HIDDEN | attrs::SYSTEM);
         assert!(is_dimmed(&both));
-        assert_eq!(row_text_color(base, &both), theme::dimmed(base));
+        assert_eq!(
+            row_text_color(base, &both, false),
+            theme::dimmed(theme::text())
+        );
         let system_only = entry_named("desktop.ini", attrs::SYSTEM);
         assert!(!is_dimmed(&system_only));
-        assert_eq!(row_text_color(base, &system_only), base);
+        assert_eq!(row_text_color(base, &system_only, false), base);
     }
 
     /// A15：占位节点（空名）与分组行不淡化。
@@ -2006,7 +2021,7 @@ mod tests {
         let base = theme::text();
         let placeholder = entry_named("", attrs::HIDDEN | attrs::DIR);
         assert!(!is_dimmed(&placeholder));
-        assert_eq!(row_text_color(base, &placeholder), base);
+        assert_eq!(row_text_color(base, &placeholder, false), base);
     }
 
     /// A15：隐藏目录下的子项按自身 attrs 决定，不继承父目录状态。
@@ -2018,9 +2033,12 @@ mod tests {
         assert!(is_dimmed(&hidden_dir));
         assert!(!is_dimmed(&visible_child), "父目录隐藏不影响子项");
         assert!(is_dimmed(&hidden_child));
-        assert_eq!(row_text_color(theme::text(), &visible_child), theme::text());
         assert_eq!(
-            row_text_color(theme::text(), &hidden_child),
+            row_text_color(theme::text(), &visible_child, false),
+            theme::text()
+        );
+        assert_eq!(
+            row_text_color(theme::text(), &hidden_child, false),
             theme::dimmed(theme::text())
         );
     }
@@ -2071,12 +2089,22 @@ mod tests {
         let texts = highlighted_texts(name, "hi");
         assert_eq!(texts, vec!["hi".to_string()], "返回的是命中片段文本");
 
-        let normal = name_text_color(false);
-        let dim = name_text_color(true);
+        let normal = name_text_color(false, false);
+        let dim = name_text_color(true, false);
         assert_eq!(normal, theme::text());
         assert_eq!(dim, theme::dimmed(theme::text()));
         assert_ne!(dim, normal, "隐藏项文字必须淡化");
         // 淡化后的文字仍明显暗于高亮底色，可读性不因淡化而消失。
         assert!(dim.r() < hit_background().r());
+    }
+
+    /// 选中的隐藏项使用正常文字色，避免蓝底上的浅灰字看不清。
+    #[test]
+    fn selected_hidden_entries_keep_readable_text() {
+        let base = theme::text();
+        let hidden = entry_named("ProgramData", attrs::DIR | attrs::HIDDEN);
+        assert_eq!(row_text_color(base, &hidden, true), base);
+        assert_eq!(name_text_color(true, true), base);
+        assert_ne!(name_text_color(true, true), name_text_color(true, false));
     }
 }
