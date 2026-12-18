@@ -823,6 +823,24 @@ impl AppState {
         Ok(removed)
     }
 
+    /// 恢复所有**永久**规则；临时规则不动。落盘失败时回滚。
+    pub fn restore_all_permanent_exclusions(&mut self) -> Result<usize, String> {
+        let removed = self.settings.excluded_paths.len();
+        if removed == 0 {
+            return Ok(0);
+        }
+        let old_settings = self.settings.clone();
+        self.settings.excluded_paths.clear();
+        if let Err(e) = self.settings.save() {
+            self.settings = old_settings;
+            return Err(e.to_string());
+        }
+        if self.tree.is_some() {
+            self.exclusions_pending_refresh = true;
+        }
+        Ok(removed)
+    }
+
     /// 切换一条规则的范围。只改变保留时长，不改变当前结果、不触发重扫。
     pub fn set_exclusion_scope(&mut self, path: &str, permanent: bool) -> Result<(), String> {
         let path = normalize_exclusion(path);

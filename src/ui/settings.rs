@@ -363,8 +363,12 @@ fn exclusions_page(
     );
     ui.add_space(8.0);
 
-    let rules = state.exclusion_rules();
-    let session_count = rules.iter().filter(|r| !r.permanent).count();
+    // 用户 2026-12-17：管理页只管理永久排除；临时排除到期自动清除。
+    let rules: Vec<_> = state
+        .exclusion_rules()
+        .into_iter()
+        .filter(|r| r.permanent)
+        .collect();
 
     if state.exclusions_need_rescan() {
         ui.horizontal_wrapped(|ui| {
@@ -382,20 +386,12 @@ fn exclusions_page(
     }
 
     ui.horizontal_wrapped(|ui| {
-        let session_label =
-            crate::tf!(Key::RestoreAllSession, n = session_count.to_string());
-        if ui
-            .add_enabled(session_count > 0, egui::Button::new(session_label))
-            .clicked()
-        {
-            state.restore_all_session_exclusions();
-        }
         let all_label = crate::tf!(Key::RestoreAll, n = rules.len().to_string());
         if ui
             .add_enabled(!rules.is_empty(), egui::Button::new(all_label))
             .clicked()
         {
-            if let Err(e) = state.restore_all_exclusions() {
+            if let Err(e) = state.restore_all_permanent_exclusions() {
                 state.note(
                     ToastKind::Error,
                     crate::tf!(Key::ExclusionUpdateFailed, e = e),
@@ -423,44 +419,37 @@ fn exclusions_page(
         .auto_shrink([false, false])
         .show(ui, |ui| {
             for rule in &rules {
-                ui.add_space(4.0);
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(&rule.path)
-                            .size(theme::FS_TABLE)
-                            .color(theme::text()),
-                    )
-                    .wrap(),
-                );
-                ui.horizontal(|ui| {
-                    let session = ui.selectable_label(
-                        !rule.permanent,
-                        i18n::t(Key::ScopeSession),
-                    );
-                    let permanent = ui.selectable_label(
-                        rule.permanent,
-                        i18n::t(Key::ScopePermanent),
-                    );
-                    let wanted = if permanent.clicked() && !rule.permanent {
-                        Some(true)
-                    } else if session.clicked() && rule.permanent {
-                        Some(false)
-                    } else {
-                        None
-                    };
-                    if let Some(wanted) = wanted {
-                        if let Err(e) = state.set_exclusion_scope(&rule.path, wanted) {
-                            state.note(
-                                ToastKind::Error,
-                                crate::tf!(Key::ExclusionUpdateFailed, e = e),
+                ui.add_space(2.0);
+                let total_w = ui.available_width();
+                let minus_w = 28.0;
+                ui.horizontal_top(|ui| {
+                    ui.allocate_ui_with_layout(
+                        egui::vec2((total_w - minus_w - 6.0).max(80.0), 0.0),
+                        egui::Layout::top_down(egui::Align::LEFT),
+                        |ui| {
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(&rule.path)
+                                        .size(theme::FS_TABLE)
+                                        .color(theme::text()),
+                                )
+                                .wrap(),
                             );
-                        }
-                    }
-
-                    ui.with_layout(
+                        },
+                    );
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(minus_w, 24.0),
                         egui::Layout::right_to_left(egui::Align::Center),
                         |ui| {
-                            if ui.button(i18n::t(Key::Restore)).clicked() {
+                            let resp = ui.add(
+                                egui::Button::new(
+                                    RichText::new("−")
+                                        .size(16.0)
+                                        .color(theme::text_2()),
+                                )
+                                .frame(false),
+                            );
+                            if resp.clicked() {
                                 match state.restore_exclusion(&rule.path) {
                                     Ok(Some(parent)) => state.note(
                                         ToastKind::Info,
@@ -473,6 +462,7 @@ fn exclusions_page(
                                     ),
                                 }
                             }
+                            resp.on_hover_text(i18n::t(Key::Restore));
                         },
                     );
                 });

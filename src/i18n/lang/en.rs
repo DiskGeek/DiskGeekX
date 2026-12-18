@@ -80,11 +80,11 @@ pub fn t(k: Key) -> &'static str {
         Key::Exclusions => "Exclusions",
         Key::ExclusionsEmpty => "No exclusions",
         Key::ExclusionsHelp => {
-            "Restoring a rule only removes it from this list; no files on disk are changed."
+            "Only “Always exclude” rules are managed here; session exclusions clear when the app exits. Restoring a rule does not change files on disk."
         }
         Key::ExcludedCount => "{n} excluded",
         Key::ExcludedCountHover => {
-            "This session: {session} · Always: {permanent}\nManage them in Settings → Exclusions."
+            "This session: {session} (clears on exit) · Always: {permanent}\nManage always-exclusions in Settings → Exclusions."
         }
         Key::ScopeSession => "This session",
         Key::ScopePermanent => "Always",
