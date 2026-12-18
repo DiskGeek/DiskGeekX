@@ -73,7 +73,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "Всегда",
         Key::Restore => "Восстановить",
         Key::RestoreAllSession => "Восстановить все сеансовые ({n})",
-        Key::RestoreAll => "Восстановить все исключения ({n})",
+        Key::RestoreAll => "Сбросить всё",
         Key::ExclusionsPending => "Правила исключений изменены. Пересканируйте для применения.",
         Key::RescanNow => "Пересканировать",
         Key::ExclusionUpdateFailed => "Не удалось обновить исключения: {e}",

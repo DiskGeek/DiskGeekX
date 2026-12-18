@@ -73,7 +73,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "Altijd",
         Key::Restore => "Herstellen",
         Key::RestoreAllSession => "Alle sessie-uitsluitingen herstellen ({n})",
-        Key::RestoreAll => "Alle uitsluitingen herstellen ({n})",
+        Key::RestoreAll => "Alles resetten",
         Key::ExclusionsPending => "Uitsluitingsregels gewijzigd. Scan opnieuw om toe te passen.",
         Key::RescanNow => "Nu opnieuw scannen",
         Key::ExclusionUpdateFailed => "Uitsluitingen konden niet worden bijgewerkt: {e}",

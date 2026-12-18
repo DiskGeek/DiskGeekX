@@ -73,7 +73,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "Vždy",
         Key::Restore => "Obnovit",
         Key::RestoreAllSession => "Obnovit všechna relace ({n})",
-        Key::RestoreAll => "Obnovit všechna vyloučení ({n})",
+        Key::RestoreAll => "Obnovit vše",
         Key::ExclusionsPending => "Pravidla vyloučení se změnila. Pro použití skenujte znovu.",
         Key::RescanNow => "Skenovat znovu",
         Key::ExclusionUpdateFailed => "Vyloučení se nepodařilo aktualizovat: {e}",

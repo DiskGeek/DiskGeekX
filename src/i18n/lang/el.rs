@@ -73,7 +73,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "Πάντα",
         Key::Restore => "Επαναφορά",
         Key::RestoreAllSession => "Επαναφορά όλων της συνεδρίας ({n})",
-        Key::RestoreAll => "Επαναφορά όλων των εξαιρέσεων ({n})",
+        Key::RestoreAll => "Επαναφορά όλων",
         Key::ExclusionsPending => "Οι κανόνες εξαίρεσης άλλαξαν. Εκτελέστε ξανά σάρωση για εφαρμογή.",
         Key::RescanNow => "Σάρωση τώρα",
         Key::ExclusionUpdateFailed => "Δεν ήταν δυνατή η ενημέρωση των εξαιρέσεων: {e}",

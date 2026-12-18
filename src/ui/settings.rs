@@ -386,7 +386,7 @@ fn exclusions_page(
     }
 
     ui.horizontal_wrapped(|ui| {
-        let all_label = crate::tf!(Key::RestoreAll, n = rules.len().to_string());
+        let all_label = i18n::t(Key::RestoreAll);
         if ui
             .add_enabled(!rules.is_empty(), egui::Button::new(all_label))
             .clicked()
@@ -420,52 +420,42 @@ fn exclusions_page(
         .show(ui, |ui| {
             for rule in &rules {
                 ui.add_space(2.0);
-                let total_w = ui.available_width();
-                let minus_w = 28.0;
-                ui.horizontal_top(|ui| {
-                    ui.allocate_ui_with_layout(
-                        egui::vec2((total_w - minus_w - 6.0).max(80.0), 0.0),
-                        egui::Layout::top_down(egui::Align::LEFT),
-                        |ui| {
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(&rule.path)
-                                        .size(theme::FS_TABLE)
-                                        .color(theme::text()),
-                                )
-                                .wrap(),
-                            );
-                        },
-                    );
-                    ui.allocate_ui_with_layout(
-                        egui::vec2(minus_w, 24.0),
-                        egui::Layout::right_to_left(egui::Align::Center),
-                        |ui| {
-                            let resp = ui.add(
-                                egui::Button::new(
-                                    RichText::new("−")
-                                        .size(16.0)
-                                        .color(theme::text_2()),
-                                )
-                                .frame(false),
-                            );
-                            if resp.clicked() {
-                                match state.restore_exclusion(&rule.path) {
-                                    Ok(Some(parent)) => state.note(
-                                        ToastKind::Info,
-                                        crate::tf!(Key::ExclusionCoveredBy, path = parent),
-                                    ),
-                                    Ok(None) => {}
-                                    Err(e) => state.note(
-                                        ToastKind::Error,
-                                        crate::tf!(Key::ExclusionUpdateFailed, e = e),
-                                    ),
-                                }
-                            }
-                            resp.on_hover_text(i18n::t(Key::Restore));
-                        },
-                    );
-                });
+                // 按换行后的路径高度分配整行，末列与路径共用垂直中线。
+                let width = ui.available_width();
+                let button_size = egui::vec2(28.0, 28.0);
+                let path = ui.painter().layout(
+                    rule.path.clone(),
+                    egui::FontId::proportional(theme::FS_TABLE),
+                    theme::text(),
+                    (width - button_size.x - ui.spacing().item_spacing.x).max(1.0),
+                );
+                let (row, _) = ui.allocate_exact_size(
+                    egui::vec2(width, path.size().y.max(button_size.y)),
+                    egui::Sense::hover(),
+                );
+                let label = egui::Align2::LEFT_CENTER.anchor_size(row.left_center(), path.size());
+                ui.put(label, egui::Label::new(path));
+                let button = egui::Align2::RIGHT_CENTER.anchor_size(row.right_center(), button_size);
+                let resp = ui.put(
+                    button,
+                    egui::Button::new(RichText::new("−").size(16.0).color(theme::text_2()))
+                        .min_size(button_size)
+                        .frame(false),
+                );
+                if resp.clicked() {
+                    match state.restore_exclusion(&rule.path) {
+                        Ok(Some(parent)) => state.note(
+                            ToastKind::Info,
+                            crate::tf!(Key::ExclusionCoveredBy, path = parent),
+                        ),
+                        Ok(None) => {}
+                        Err(e) => state.note(
+                            ToastKind::Error,
+                            crate::tf!(Key::ExclusionUpdateFailed, e = e),
+                        ),
+                    }
+                }
+                resp.on_hover_text(i18n::t(Key::Restore));
                 ui.separator();
             }
         });

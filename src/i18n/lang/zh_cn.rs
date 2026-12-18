@@ -83,7 +83,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "始终",
         Key::Restore => "恢复",
         Key::RestoreAllSession => "恢复所有临时排除（{n}）",
-        Key::RestoreAll => "恢复全部排除（{n}）",
+        Key::RestoreAll => "全部重置",
         Key::ExclusionsPending => "排除规则已移除，重新扫描后生效",
         Key::RescanNow => "立即重新扫描",
         Key::ExclusionUpdateFailed => "无法更新排除规则：{e}",

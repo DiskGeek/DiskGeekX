@@ -73,7 +73,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "Zawsze",
         Key::Restore => "Przywróć",
         Key::RestoreAllSession => "Przywróć wszystkie sesyjne ({n})",
-        Key::RestoreAll => "Przywróć wszystkie wykluczenia ({n})",
+        Key::RestoreAll => "Resetuj wszystko",
         Key::ExclusionsPending => "Reguły wykluczeń zmienione. Zeskanuj ponownie, aby zastosować.",
         Key::RescanNow => "Skanuj ponownie",
         Key::ExclusionUpdateFailed => "Nie udało się zaktualizować wykluczeń: {e}",

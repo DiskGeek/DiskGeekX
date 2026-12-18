@@ -73,7 +73,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "Her zaman",
         Key::Restore => "Geri yükle",
         Key::RestoreAllSession => "Tüm oturum hariç tutmalarını geri yükle ({n})",
-        Key::RestoreAll => "Tüm hariç tutmaları geri yükle ({n})",
+        Key::RestoreAll => "Tümünü sıfırla",
         Key::ExclusionsPending => "Hariç tutma kuralları değişti. Uygulamak için yeniden tarayın.",
         Key::RescanNow => "Şimdi yeniden tara",
         Key::ExclusionUpdateFailed => "Hariç tutmalar güncellenemedi: {e}",

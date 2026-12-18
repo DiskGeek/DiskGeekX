@@ -73,7 +73,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "常に",
         Key::Restore => "復元",
         Key::RestoreAllSession => "今回の一時除外をすべて復元（{n}）",
-        Key::RestoreAll => "すべての除外を復元（{n}）",
+        Key::RestoreAll => "すべてリセット",
         Key::ExclusionsPending => "除外ルールが変更されました。再スキャンすると反映されます。",
         Key::RescanNow => "今すぐ再スキャン",
         Key::ExclusionUpdateFailed => "除外設定を更新できませんでした：{e}",

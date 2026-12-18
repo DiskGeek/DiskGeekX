@@ -75,7 +75,7 @@ pub fn t(k: Key) -> &'static str {
         Key::ScopePermanent => "永遠",
         Key::Restore => "還原",
         Key::RestoreAllSession => "還原所有暫時排除（{n}）",
-        Key::RestoreAll => "還原全部排除（{n}）",
+        Key::RestoreAll => "全部重設",
         Key::ExclusionsPending => "排除規則已移除，重新掃描後生效",
         Key::RescanNow => "立即重新掃描",
         Key::ExclusionUpdateFailed => "無法更新排除規則：{e}",
