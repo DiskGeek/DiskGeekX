@@ -222,3 +222,9 @@ cargo build --release --locked
   旧的 `notes_url` 清单继续兼容。
 - 已发布 `v0.8.9`；0.8.8 运行 `--check-update` 返回 `update_available`、`latest_version=0.8.9`，
   资产大小/哈希/版本与 `latest.json` 一致，清单含 `notes.en`/`notes.zh-CN`。
+
+### 0.9.0 补充
+
+- 新增 GUI 排除管理（仅永久规则、单项减号、恢复全部）；更新清单仍包含中英发布说明。
+- 已发布 `v0.9.0`；0.8.9 运行 `--check-update` 返回 `update_available`、`latest_version=0.9.0`，
+  资产大小/哈希/版本与 `latest.json` 一致。
