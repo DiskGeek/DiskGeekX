@@ -22,7 +22,7 @@
 | M2 | 宿主 Win10 19045，非提升。`host/export.csv` 8 列、8 行，`host/cli.json` 与 `cli.csv` 同根对账 3 文件 6144 字节，无跳过或警告。`host/stopped.png` 停于 32567 文件，`complete.png` 重扫 35626 文件。 | 通过 |
 | M3 | `host/selected.txt` 确认 E 盘独立解包版定位 C，复制 A 路径正确。`session.png`、`permanent.png`、`restarted.png` 验证表格临时排除 A、树图永久排除 C、重启仅保留 C。`shell.json` 原生菜单，`confirm.json` 确认框取消，`after.csv` 与原夹具 `before.csv` 一致。尚缺用户当场确认的 GUI 回收站正向验收。 | 待人工 |
 | M4 | 同一 VM，独立新建 512 MiB 动态盘，NTFS T:。管理员 CLI `T: C:\rc\mft.csv --mode mft` 退出 0，`193323/mft.json` ok/admin/mft，CSV 6 行。12345 B 夹具与两个系统文件 12+76 B 合计 12433 B，分配 16384 B。跳过 223 条记录，可能含空闲或不可解析记录，不推断整卷无遗漏。`mftgui.png` 管理员 GUI 同卷 3 文件、12 KiB、16 KiB、跳过 223。 | 通过 |
-| M5 | 官方 0.9.0 固定读取 GitHub latest，0.9.1 尚未发布。未将本地清单、模拟更新或 CLI 检查算作真实 GUI 升级。需协调预发布验证方式。 | 待环境 |
+| M5 | v0.9.1 已发布为 GitHub Latest（9680f5c），三个资产的 GitHub SHA-256 均与本地一致。官方 0.9.0 `--check-update` 退出 0，返回 update_available / 0.9.1，大小与哈希一致（`online-202210.json`）。尚未完成干净系统 GUI 下载、重启、.old 与便携设置核验。 | 待环境 |
 | M6 | 哈希不一致自动测试通过；未验证真实不可写目录与错误哈希 GUI 提示。须使用隔离测试源，不篡改线上资产。 | 待环境 |
 | R1 | `candidate/err.txt` 为旧包启动失败 OpenGL 2.0；仅启用 wgpu 未选到适配器，显式 DX12 后运行成功。实际候选 Windows 10 虚拟机启动通过；工作区定位失败原因见下。 | 通过 |
 | R2 | `bench-plan.txt` 先定阈值；`bench.csv` 同机同夹具暖缓存各三轮，1100×720，弹窗提交到树图色块可见，0.9.0/RC2 中位数 212/225 ms，峰值工作集 240013312/240504832 B，增幅低于 500 ms 和 32 MiB。此为宿主交互抽样，非大盘性能结论。 | 通过 |
