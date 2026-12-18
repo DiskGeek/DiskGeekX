@@ -466,6 +466,58 @@ mod tests {
     use super::*;
 
     #[test]
+    fn exclusion_reset_labels_and_minus_alignment() {
+        use i18n::{t_in, Lang};
+        assert_eq!(t_in(Lang::ZhCn, Key::RestoreAll), "全部重置");
+        assert_eq!(t_in(Lang::En, Key::RestoreAll), "Reset all");
+
+        let mut state = AppState::new(std::sync::Arc::new(crate::app::RealScanner));
+        state.settings.excluded_paths =
+            vec![r"C:\A".into(), format!("C:\\{}", "long-path\\".repeat(16))];
+        state.add_session_exclusion(r"C:\Session");
+        for (width, scale) in [(480.0, 1.0), (330.0, 1.5)] {
+            let ctx = egui::Context::default();
+            let mut input = egui::RawInput::default();
+            input
+                .viewports
+                .get_mut(&egui::ViewportId::ROOT)
+                .unwrap()
+                .native_pixels_per_point = Some(scale);
+            input.screen_rect = Some(Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(width, 500.0),
+            ));
+            let mut right = 0.0;
+            let output = ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    right = ui.max_rect().right();
+                    exclusions_page(ui, &mut state, &mut UiState::default(), &mut false);
+                });
+            });
+            // 检查实际绘制的文字，而不是重复实现布局算法。
+            let mut paths = Vec::new();
+            let mut minus = Vec::new();
+            for shape in output.shapes {
+                if let egui::Shape::Text(text) = shape.shape {
+                    let rect = Rect::from_min_size(text.pos, text.galley.size());
+                    match text.galley.text() {
+                        "−" => minus.push(rect),
+                        s if s.starts_with("C:\\") => paths.push(rect),
+                        _ => {}
+                    }
+                }
+            }
+            assert_eq!((paths.len(), minus.len()), (2, 2));
+            assert!(paths[1].height() > paths[0].height());
+            for (path, button) in paths.iter().zip(minus) {
+                assert!(path.right() < button.left());
+                assert!((button.center().x - (right - 14.0)).abs() <= 1.0);
+                assert!((button.center().y - path.center().y).abs() <= 1.0);
+            }
+        }
+    }
+
+    #[test]
     fn section_order_matches_user_request() {
         assert_eq!(
             Section::ALL,

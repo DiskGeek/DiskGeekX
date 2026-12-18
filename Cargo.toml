@@ -17,7 +17,7 @@ name = "DiskGeekX"
 path = "src/main.rs"
 
 [dependencies]
-eframe = { version = "0.29", default-features = false, features = ["glow", "default_fonts"] }
+eframe = { version = "0.29", default-features = false, features = ["glow", "wgpu", "default_fonts"] }
 egui = "0.29"
 crossbeam-channel = "0.5"
 rayon = "1.10"
@@ -25,6 +25,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
+# eframe 关闭默认特性后需显式启用 DX12（含 Windows 软件适配器）。
+wgpu = { version = "22.1", default-features = false, features = ["dx12"] }
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_Storage_FileSystem",

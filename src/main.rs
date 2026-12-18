@@ -61,8 +61,33 @@ fn main() -> eframe::Result<()> {
         );
     }
 
+    // 保持现有 OpenGL 路径。只在初始化失败、尚未创建应用时重试一次，
+    // 避免重复加载设置、启动更新线程或丢弃用户正在操作的窗口。
+    let mut state = Some(state);
+    let result = run_gui(&mut state, eframe::Renderer::Glow);
+    #[cfg(windows)]
+    if state.is_some()
+        && matches!(
+            result,
+            Err(eframe::Error::OpenGL(_)
+                | eframe::Error::Glutin(_)
+                | eframe::Error::NoGlutinConfigs(..))
+        )
+    {
+        return run_gui(&mut state, eframe::Renderer::Wgpu);
+    }
+    result
+}
+
+fn run_gui(state: &mut Option<AppState>, renderer: eframe::Renderer) -> eframe::Result<()> {
     let title = brand::app_title();
     let native_options = eframe::NativeOptions {
+        renderer,
+        #[cfg(windows)]
+        wgpu_options: eframe::egui_wgpu::WgpuConfiguration {
+            supported_backends: wgpu::Backends::DX12,
+            ..Default::default()
+        },
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1360.0, 840.0])
             .with_min_inner_size([1024.0, 640.0])
@@ -75,6 +100,7 @@ fn main() -> eframe::Result<()> {
         &title,
         native_options,
         Box::new(|cc| {
+            let state = state.take().expect("GUI initialized twice");
             let mut app = ui::SpaceLensApp::new(cc, state);
             // 启动时把设置里的单位注入到 UI 视图状态（默认 Auto，与原型一致）。
             app.ui.unit = app.state.default_unit();
