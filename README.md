@@ -2,15 +2,25 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A native Windows disk usage analyzer built with **Rust + egui**. It reads the NTFS `$MFT` directly, ranks every file and folder on a volume within seconds, and exports the results as CSV / JSON for scripts and AI agents.
+**Disk Geek X** shows which files and folders take up the most space on Windows. Scan a drive or folder, explore the results in a sortable table and treemap, or export CSV and JSON reports for scripts and AI agents.
 
-**[Download the latest release](https://github.com/DiskGeek/DiskGeekX/releases/latest)** — a single `DiskGeekX.exe` (~5.2 MiB), no installer or runtime required.
+**[Download for Windows x64](https://github.com/DiskGeek/DiskGeekX/releases/latest)** · [Website & interactive demo](https://diskgeek.com/) · [Command line](#command-line)
 
-Free for personal and other noncommercial use. Commercial or organizational use requires a commercial license — email **diskgeekx@gmail.com** or see [COMMERCIAL.md](COMMERCIAL.md).
+Run `DiskGeekX.exe` directly. No installation is needed. Free for personal and other noncommercial use. See [commercial licensing](COMMERCIAL.md) for business or organizational use.
 
-> Internal identifiers keep the early codename `spacelens` (crate/lib name, `spacelens.*` schemas, `%APPDATA%\SpaceLens` settings directory, `SPACELENS_*` environment variables) so existing scripts and configurations survive the product rename.
+## Screenshots
 
----
+![Light theme: the Users folder expanded alongside a treemap of the C: drive](docs/screenshots/en-tree.png)
+
+**Find the biggest folders.** In this example, Windows takes up 92.4 GB and Users takes up 69.3 GB. Expand Users to compare its subfolders, or double-click a tile to explore it. Use the breadcrumb to go back.
+
+| Right-click actions | Settings → Exclusions |
+| --- | --- |
+| ![Dark theme: copy, reveal, exclude and recycle actions](docs/screenshots/en-menu.png) | ![Dark theme: saved exclusions with a minus button per row and Reset all](docs/screenshots/en-settings.png) |
+
+**Exclude without deleting.** Right-click an item in either view. **Exclude for this session** lasts until you quit. **Always exclude** saves the rule. In Settings, use **−** to remove one saved rule or **Reset all** to remove all saved rules. Rescan when you want those items back in the results.
+
+*Screenshots show Disk Geek X 0.9.1 using built-in sample data. The scan time is illustrative, not a benchmark.*
 
 ## Features
 
@@ -18,19 +28,21 @@ Free for personal and other noncommercial use. Commercial or organizational use 
 |---|---|
 | **NTFS MFT fast scan** | Reads `$MFT` directly: 512 records per batch, double buffering plus a background parser thread, no directory-tree walk. **Requires administrator privileges.** |
 | **Directory-walk fallback** | Degrades automatically for non-admin sessions, non-NTFS volumes, network drives, and subdirectories; the status bar states the reason. |
-| Results browser | Six-column table (name / size / allocated / files / % of parent / modified) with sorting, filtering, expand-collapse, and double-click expansion. |
+| Results browser | Sort by name, size, space used, file count or modification time. Each name includes a bar showing its share of the parent folder. |
 | Treemap | Squarified layout; click to select, double-click to drill down, breadcrumb navigation, draggable splitter. |
 | Filtering | Wildcards, extensions, and substrings combined as a union; ancestors expand automatically, matches are highlighted, `Esc` clears. |
 | Export | The GUI "Export CSV" action and CLI `--csv` produce the legacy 8-column CSV; use CLI `--out` when you need `path_abs`, `reclaim_class`, and the matching JSON report. CSV is UTF-8 with BOM. |
 | Context menu | Built-in menu in both the table and the treemap: reveal in Explorer, copy path/name, exclude for this session / always exclude (permanent entries are saved to settings), delete to the Recycle Bin (native confirmation first), and the native Windows Shell menu. |
-| Settings | One gear button opens a settings window with Language, Theme, Exclusions (view/restore/scope switching), Check for updates, and About (product, version, copyright, contact email). |
+| Settings | Choose a language and theme, manage saved exclusions, check for updates or find the version under About. |
 | Localization | 15 UI languages, switchable in Settings (follow system or an explicit language). `SPACELENS_LANG` remains a diagnostic override. |
 | Portable mode | Drop a `DiskGeekX.portable` marker next to the EXE and settings are written beside it. |
-| Auto-update | Background check at startup (24-hour throttle) or a manual check → download → SHA-256 verification → in-place EXE replacement on restart. The previous version is kept as `.old` for manual rollback; if the program folder is not writable, the app falls back to a manual download. |
+| Auto-update | Check on startup (once per 24 hours) or manually. Release notes follow the interface language, falling back to English. Downloads are verified with SHA-256 before replacement on restart. The previous EXE is kept as `.old`. If the folder is not writable, download the update manually. |
 
-**Write boundary**: scanning and browsing never modify the scanned entries. The **GUI** context menu can, after an explicit user confirmation, move one item to the Recycle Bin or run a command from the native Windows Shell menu. The **CLI / Agent contract remains read-only**: no delete, move, or rename is exposed there. Exports, settings, and diagnostics still write their own output files.
+**What changes on disk?** Scanning and browsing do not modify scanned files. The built-in Recycle Bin action asks for confirmation, then updates the displayed totals without rescanning. Native Windows menu commands can also change files. The CLI cannot delete, move or rename entries. Reports, settings and diagnostics are written separately.
 
 ## Building
+
+The native UI uses Rust and egui. On Windows, if OpenGL initialization fails before the app opens, Disk Geek X retries with DirectX 12.
 
 Prerequisites: Windows 10 1709+ / Windows 11 and [Rust](https://rustup.rs) (stable).
 
@@ -88,6 +100,8 @@ CSV (`--out`) columns: `id,parent,name,size,alloc,files,mtime,attrs,path_abs,rec
 The full contract for AI agents (report fields, `reclaim_class` semantics, parent/child de-duplication, and the hard gate that deletion requires user confirmation) is in **[AGENTS.md](AGENTS.md)**.
 
 ## Project structure
+
+> Internal identifiers keep the early codename `spacelens` (crate/lib name, `spacelens.*` schemas, `%APPDATA%\SpaceLens` settings directory, `SPACELENS_*` environment variables) so existing scripts and configurations survive the product rename.
 
 ```
 src/
