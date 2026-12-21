@@ -1,6 +1,6 @@
 # Disk Geek X
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 **Disk Geek X** shows which files and folders take up the most space on Windows. Scan a drive or folder, explore the results in a sortable table and treemap, or export CSV and JSON reports for scripts and AI agents.
 

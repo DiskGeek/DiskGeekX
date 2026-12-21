@@ -1,6 +1,6 @@
 # Disk Geek X
 
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** | [日本語](README.ja.md)
 
 **Disk Geek X** 是一款 Windows 磁盘空间分析工具。扫描整个分区或指定文件夹，在可排序的目录树和矩形树图中找出占用空间最多的文件，也可以导出 CSV 和 JSON 报告，供脚本或 AI Agent 使用。
 
