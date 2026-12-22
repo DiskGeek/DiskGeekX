@@ -1,0 +1,20 @@
+name: Translation issue / 翻译问题
+description: Correct text in any supported language.
+labels: [localization, needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Any language is welcome. Issues are public and may be summarized by AI. Remove personal details, private paths and logs before posting.
+        支持任意语言。反馈公开可见，可能由 AI 汇总。请勿提交个人信息、私密路径或日志。
+  - type: textarea
+    id: details
+    attributes:
+      label: Feedback / 反馈内容
+      description: Which language and screen? Include the current wording and a suggested translation.
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Context for the wording (optional)
