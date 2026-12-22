@@ -2276,11 +2276,12 @@ dependencies = [
 
 [[package]]
 name = "spacelens"
-version = "0.9.1"
+version = "1.0.0"
 dependencies = [
  "crossbeam-channel",
  "eframe",
  "egui",
+ "percent-encoding",
  "rayon",
  "serde",
  "serde_json",

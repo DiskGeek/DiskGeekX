@@ -1,6 +1,6 @@
 //! 设置窗口（命令条齿轮入口）。
 //!
-//! 列表顺序（用户 2026-12-16 指定）：语言 → 主题 → 检查更新 → 关于。
+//! 列表顺序：语言 → 主题 → 排除管理 → 用户反馈 → 检查更新 → 关于。
 //! 语言与主题切换立即生效并写回 `settings.json`；检查更新复用现有更新对话框；
 //! 关于页展示产品名、版本、版权与联系邮箱。
 
@@ -18,16 +18,18 @@ pub enum Section {
     Language,
     Theme,
     Exclusions,
+    Feedback,
     Update,
     About,
 }
 
 impl Section {
     /// 列表顺序（固定）。
-    pub const ALL: [Section; 5] = [
+    pub const ALL: [Section; 6] = [
         Section::Language,
         Section::Theme,
         Section::Exclusions,
+        Section::Feedback,
         Section::Update,
         Section::About,
     ];
@@ -37,6 +39,7 @@ impl Section {
             Section::Language => i18n::t(Key::Language),
             Section::Theme => i18n::t(Key::Theme),
             Section::Exclusions => i18n::t(Key::Exclusions),
+            Section::Feedback => i18n::t(Key::Feedback),
             Section::Update => i18n::t(Key::CheckForUpdates),
             Section::About => i18n::t(Key::About),
         }
@@ -145,6 +148,9 @@ pub fn dialog(app: &mut SpaceLensApp, ctx: &egui::Context) {
                                 ui,
                                 &mut close_after,
                             ),
+                            Section::Feedback => {
+                                ui.feedback.show(ui_body, state, &mut ui.native_modal_active)
+                            }
                             Section::Update => {
                                 update_page(ui_body, state, ui, ctx, &mut close_after)
                             }
@@ -525,6 +531,7 @@ mod tests {
                 Section::Language,
                 Section::Theme,
                 Section::Exclusions,
+                Section::Feedback,
                 Section::Update,
                 Section::About
             ]

@@ -12,6 +12,7 @@
 pub mod cmdbar;
 pub mod dwm;
 mod explorer;
+mod feedback;
 pub mod filter;
 pub mod folderpick;
 pub mod home;
@@ -125,8 +126,9 @@ pub struct UiState {
     pub update: update::UpdateState,
     /// 设置窗口是否打开。
     pub settings_open: bool,
-    /// 设置窗口当前分区（语言/主题/检查更新/关于）。
+    /// 设置窗口当前分区。
     pub settings_section: settings::Section,
+    feedback: feedback::Draft,
     /// Windows Shell 默认文件夹/文件图标缓存（按扩展名）。
     pub shell_icons: shell_icons::Cache,
     /// 设置页请求「立即重新扫描」；由帧循环在窗口关闭后执行。
@@ -185,6 +187,7 @@ impl Default for UiState {
             update: update::UpdateState::default(),
             settings_open: false,
             settings_section: settings::Section::default(),
+            feedback: feedback::Draft::default(),
             shell_icons: shell_icons::Cache::default(),
             exclusion_rescan_requested: false,
             native_modal_active: false,
@@ -566,6 +569,7 @@ impl SpaceLensApp {
             state,
             ui: UiState::default(),
         };
+        app.ui.feedback.uses_dx12 = cc.wgpu_render_state.is_some();
         // 启动时注入设置里的默认单位（契约 §5 / S3 接线）。
         app.ui.unit = app.state.default_unit();
         if let Ok(demo) = std::env::var("SPACELENS_DEMO") {
@@ -1844,8 +1848,11 @@ impl eframe::App for SpaceLensApp {
             }
         }
         theme::apply(ctx);
-        self.handle_shortcuts(ctx);
-        self.handle_selection_keys(ctx);
+        // 编辑反馈时 Ctrl+C / Ctrl+A / 方向键等不得操作背景结果树。
+        if !feedback::editing(ctx) {
+            self.handle_shortcuts(ctx);
+            self.handle_selection_keys(ctx);
+        }
 
         // 演示/取证模式：把窗口标题改成唯一值（截图脚本按标题定位本实例）。
         if let Some(title) = self.ui.window_title.take() {

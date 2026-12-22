@@ -118,7 +118,8 @@ mod tests {
     #[test]
     fn current_crate_version_parses() {
         let cur = Version::parse(env!("CARGO_PKG_VERSION")).expect("Cargo 版本必须可解析");
-        assert!(cur.major == 0, "当前仍是 0.x");
-        assert!(cur.minor >= 5);
+        assert!(cur >= v("1.0.0"));
+        assert!(cur.minor < 10 && cur.patch < 10, "发布版本逢十进位");
+        assert_eq!(cur.to_string(), env!("CARGO_PKG_VERSION"));
     }
 }
