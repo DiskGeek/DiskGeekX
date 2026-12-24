@@ -203,17 +203,33 @@ impl Draft {
     }
 
     pub(super) fn show(&mut self, ui: &mut egui::Ui, state: &AppState, _modal: &mut bool) {
+        let mut email_clicked = false;
         egui::ScrollArea::vertical()
             .id_salt("feedback-page")
             .max_height(315.0)
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                ui.label(
-                    egui::RichText::new(t(Key::FeedbackIntro))
-                        .size(theme::FS_SMALL)
-                        .color(theme::text_2()),
+                ui.allocate_ui_with_layout(
+                    egui::vec2(ui.available_width(), 18.0),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.label(
+                            egui::RichText::new(t(Key::FeedbackIntro))
+                                .small()
+                                .color(theme::text_2()),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            email_clicked = ui
+                                .add_enabled(
+                                    !self.text.trim().is_empty(),
+                                    egui::Link::new(t(Key::FeedbackEmail)),
+                                )
+                                .on_hover_text(brand::CONTACT_EMAIL)
+                                .clicked();
+                        });
+                    },
                 );
-                ui.add_space(10.0);
+                ui.add_space(6.0);
                 ui.label(
                     egui::RichText::new(t(Key::FeedbackType))
                         .size(theme::FS_SMALL)
@@ -222,13 +238,11 @@ impl Draft {
                 ui.add_space(5.0);
                 let card_width = ((ui.available_width() - 24.0) / 4.0).max(82.0);
                 ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
                     for (i, (key, _, _)) in KINDS.iter().enumerate() {
                         if feedback_type_card(ui, card_width, i, self.kind, *key) {
                             self.kind = i;
                             self.copied = false;
-                        }
-                        if i + 1 != KINDS.len() {
-                            ui.add_space(8.0);
                         }
                     }
                 });
@@ -256,7 +270,10 @@ impl Draft {
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     let switched = feedback_toggle(ui, &mut self.include);
-                    if ui.selectable_label(self.include, t(Key::FeedbackInclude)).clicked() {
+                    if ui
+                        .selectable_label(self.include, t(Key::FeedbackInclude))
+                        .clicked()
+                    {
                         self.include = !self.include;
                         self.preview = false;
                         self.copied = false;
@@ -298,65 +315,66 @@ impl Draft {
         let body = self.body(&info);
         let links = self.links(&body);
         ui.add_space(4.0);
-        ui.colored_label(theme::text_2(), t(Key::FeedbackNotice))
+        egui::Frame::none()
+            .fill(theme::with_alpha(theme::amber(), 0.09))
+            .rounding(6.0)
+            .inner_margin(egui::Margin::symmetric(10.0, 6.0))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.label(
+                    egui::RichText::new(t(Key::FeedbackNotice))
+                        .small()
+                        .color(theme::amber_text()),
+                );
+            })
+            .response
             .on_hover_text(t(Key::FeedbackPrivacy));
         if links.manual {
             ui.colored_label(theme::amber_text(), t(Key::FeedbackLong));
         }
-        ui.add_space(7.0);
+        ui.add_space(8.0);
+        let ready = !self.text.trim().is_empty();
+        let mut destination = email_clicked.then_some(links.mail.as_str());
         ui.horizontal_wrapped(|ui| {
-            ui.add_enabled_ui(!self.text.trim().is_empty(), |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(t(Key::FeedbackOpen))
-                            .fill(theme::accent())
-                            .min_size(egui::vec2(0.0, 34.0)),
-                    )
-                    .clicked()
-                {
-                    #[cfg(windows)]
-                    {
-                        self.open_failed = !open_draft(&links.github, _modal);
-                    }
-                    #[cfg(not(windows))]
-                    ui.ctx()
-                        .open_url(egui::OpenUrl::new_tab(links.github.clone()));
-                }
+            ui.spacing_mut().interact_size.y = 36.0;
+            ui.spacing_mut().item_spacing.x = 10.0;
+            let copy = t(if self.copied {
+                Key::FeedbackCopied
+            } else {
+                Key::FeedbackCopy
             });
-            if ui.link(t(Key::FeedbackBrowse)).clicked() {
-                #[cfg(windows)]
-                {
-                    self.open_failed = !open_draft(ISSUES, _modal);
-                }
-                #[cfg(not(windows))]
-                ui.ctx().open_url(egui::OpenUrl::new_tab(ISSUES));
+            let submit = format!("{}  ↗", t(Key::FeedbackOpen));
+            let browse = t(Key::FeedbackBrowse);
+            let clear = t(Key::FeedbackClear);
+            // Keep the actions in order, reducing padding before wrapping long translations.
+            let labels: f32 = [submit.as_str(), copy, clear, browse]
+                .iter()
+                .map(|label| theme::measure(ui.painter(), label, &theme::body(theme::FS_BODY)))
+                .sum();
+            ui.spacing_mut().button_padding.x =
+                ((ui.available_width() - labels - 36.0) / 6.0).clamp(6.0, 16.0);
+            let primary = egui::Button::new(egui::RichText::new(submit).color(theme::accent_fg()))
+                .fill(theme::accent())
+                .stroke(egui::Stroke::NONE)
+                .rounding(6.0);
+            if ui
+                .add_enabled(ready, primary)
+                .on_hover_text(t(Key::FeedbackPrivacy))
+                .clicked()
+            {
+                destination = Some(&links.github);
             }
             if ui
-                .add_enabled(
-                    !self.text.trim().is_empty(),
-                    egui::Button::new(t(if self.copied {
-                        Key::FeedbackCopied
-                    } else {
-                        Key::FeedbackCopy
-                    })),
-                )
+                .add_enabled(ready, egui::Button::new(copy).rounding(6.0))
                 .clicked()
             {
                 ui.ctx().copy_text(body);
                 self.copied = true;
             }
-            if ui.link(t(Key::FeedbackEmail)).clicked() && !self.text.trim().is_empty() {
-                #[cfg(windows)]
-                {
-                    self.open_failed = !open_draft(&links.mail, _modal);
-                }
-                #[cfg(not(windows))]
-                ui.ctx().open_url(egui::OpenUrl::new_tab(links.mail.clone()));
-            }
             if ui
                 .add_enabled(
                     !self.text.is_empty(),
-                    egui::Button::new(t(Key::FeedbackClear)),
+                    egui::Button::new(clear).rounding(6.0),
                 )
                 .clicked()
             {
@@ -364,10 +382,20 @@ impl Draft {
                     uses_dx12: self.uses_dx12,
                     ..Self::default()
                 };
-                egui::text_edit::TextEditState::default()
-                    .store(ui.ctx(), egui::Id::new(EDIT));
+                egui::text_edit::TextEditState::default().store(ui.ctx(), egui::Id::new(EDIT));
+            }
+            if ui.link(browse).clicked() {
+                destination = Some(ISSUES);
             }
         });
+        if let Some(url) = destination {
+            #[cfg(windows)]
+            {
+                self.open_failed = !open_draft(url, _modal);
+            }
+            #[cfg(not(windows))]
+            ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+        }
         if self.open_failed {
             ui.colored_label(theme::amber_text(), t(Key::FeedbackFailed));
         }
@@ -381,8 +409,7 @@ fn feedback_type_card(
     selected: usize,
     key: Key,
 ) -> bool {
-    let (rect, response) =
-        ui.allocate_exact_size(egui::vec2(width, 64.0), egui::Sense::click());
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 64.0), egui::Sense::click());
     let active = index == selected;
     let fill = if active {
         theme::with_alpha(theme::accent(), 0.12)
@@ -399,8 +426,15 @@ fn feedback_type_card(
     ui.painter()
         .rect(rect, egui::Rounding::same(8.0), fill, stroke);
     let center = egui::pos2(rect.center().x, rect.top() + 21.0);
-    ui.painter()
-        .circle_filled(center, 13.0, if active { theme::accent() } else { theme::sel() });
+    ui.painter().circle_filled(
+        center,
+        13.0,
+        if active {
+            theme::accent()
+        } else {
+            theme::sel()
+        },
+    );
     ui.painter().text(
         center,
         egui::Align2::CENTER_CENTER,
@@ -417,7 +451,11 @@ fn feedback_type_card(
         egui::Align2::CENTER_CENTER,
         t(key),
         theme::body(theme::FS_SMALL),
-        if active { theme::accent() } else { theme::text() },
+        if active {
+            theme::accent()
+        } else {
+            theme::text()
+        },
     );
     response
         .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -425,8 +463,7 @@ fn feedback_type_card(
 }
 
 fn feedback_toggle(ui: &mut egui::Ui, value: &mut bool) -> bool {
-    let (rect, response) =
-        ui.allocate_exact_size(egui::vec2(38.0, 21.0), egui::Sense::click());
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(38.0, 21.0), egui::Sense::click());
     if response.clicked() {
         *value = !*value;
     }
@@ -439,7 +476,11 @@ fn feedback_toggle(ui: &mut egui::Ui, value: &mut bool) -> bool {
         .rect_filled(rect, egui::Rounding::same(12.0), fill);
     ui.painter().circle_filled(
         egui::pos2(
-            if *value { rect.right() - 11.0 } else { rect.left() + 11.0 },
+            if *value {
+                rect.right() - 11.0
+            } else {
+                rect.left() + 11.0
+            },
             rect.center().y,
         ),
         7.0,
