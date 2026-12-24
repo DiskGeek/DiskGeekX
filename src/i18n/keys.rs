@@ -183,7 +183,9 @@ define_keys! {
     // ---------- 设置 ----------
     AppDataMissing,
     Feedback,
-    FeedbackKind,
+    FeedbackIntro,
+    FeedbackType,
+    FeedbackContent,
     FeedbackBug,
     FeedbackFeature,
     FeedbackUx,
@@ -191,6 +193,7 @@ define_keys! {
     FeedbackHint,
     FeedbackInclude,
     FeedbackPreview,
+    FeedbackNotice,
     FeedbackPrivacy,
     FeedbackOpen,
     FeedbackEmail,

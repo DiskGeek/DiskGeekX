@@ -161,7 +161,9 @@ pub fn t(k: Key) -> &'static str {
         // ---------- 设置 ----------
         Key::AppDataMissing => "APPDATA 未设置，无法定位 %APPDATA%/SpaceLens/settings.json",
         Key::Feedback => "用户反馈",
-        Key::FeedbackKind => "反馈类型",
+        Key::FeedbackIntro => "告诉我们哪里可以做得更好",
+        Key::FeedbackType => "反馈类型",
+        Key::FeedbackContent => "反馈内容",
         Key::FeedbackBug => "报告问题",
         Key::FeedbackFeature => "功能建议",
         Key::FeedbackUx => "使用体验",
@@ -169,6 +171,7 @@ pub fn t(k: Key) -> &'static str {
         Key::FeedbackHint => "请描述遇到的问题、复现步骤和预期结果，或提出改进建议。",
         Key::FeedbackInclude => "附带基本系统信息",
         Key::FeedbackPreview => "预览",
+        Key::FeedbackNotice => "GitHub 反馈公开可见，请勿填写隐私信息。",
         Key::FeedbackPrivacy => "打开 GitHub 会将草稿传给 GitHub，确认提交后内容将公开。请勿填写隐私信息。",
         Key::FeedbackFailed => "无法打开链接，请复制草稿后手动提交。",
         Key::FeedbackOpen => "前往 GitHub 提交",

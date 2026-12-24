@@ -1228,7 +1228,7 @@ impl SpaceLensApp {
     // 演示数据
     // ------------------------------------------------------------------
 
-    /// 开发演示数据：`SPACELENS_DEMO=live|home|scanning|result|tree|menu`。
+    /// 开发演示数据：`SPACELENS_DEMO=live|home|scanning|result|tree|menu|feedback`。
     ///
     /// 仅用于视觉取证（原型示例数据，不是真实扫描结果）。
     /// - `live`：**不注入任何 mock 数据**，只是把窗口标题改成唯一值，
@@ -1265,6 +1265,11 @@ impl SpaceLensApp {
                 self.state.runtime.items_done = 667_806;
                 self.state.runtime.files_seen = 402_118;
                 self.state.runtime.elapsed_ms = 1_210;
+            }
+            "feedback" => {
+                self.state.view = ViewState::Home;
+                self.ui.settings_open = true;
+                self.ui.settings_section = settings::Section::Feedback;
             }
             "result" | "tree" | "menu" => {
                 self.state.view = ViewState::Result;

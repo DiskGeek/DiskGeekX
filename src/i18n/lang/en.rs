@@ -180,7 +180,9 @@ pub fn t(k: Key) -> &'static str {
         // ---------- 设置 ----------
         Key::AppDataMissing => "APPDATA is not set; cannot locate %APPDATA%/SpaceLens/settings.json",
         Key::Feedback => "Feedback",
-        Key::FeedbackKind => "Feedback type",
+        Key::FeedbackIntro => "Tell us what we can improve",
+        Key::FeedbackType => "Feedback type",
+        Key::FeedbackContent => "Your feedback",
         Key::FeedbackBug => "Report a bug",
         Key::FeedbackFeature => "Feature request",
         Key::FeedbackUx => "User experience",
@@ -188,6 +190,7 @@ pub fn t(k: Key) -> &'static str {
         Key::FeedbackHint => "Describe what happened and what you expected, or suggest an improvement.",
         Key::FeedbackInclude => "Include basic system information",
         Key::FeedbackPreview => "Preview",
+        Key::FeedbackNotice => "GitHub issues are public. Leave out private details.",
         Key::FeedbackPrivacy => "Opening GitHub shares the draft with GitHub. Issues are public once posted. Omit private details.",
         Key::FeedbackFailed => "Could not open the link. Copy the draft instead.",
         Key::FeedbackOpen => "Continue on GitHub",

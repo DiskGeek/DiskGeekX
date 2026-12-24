@@ -205,127 +205,247 @@ impl Draft {
     pub(super) fn show(&mut self, ui: &mut egui::Ui, state: &AppState, _modal: &mut bool) {
         egui::ScrollArea::vertical()
             .id_salt("feedback-page")
-            .max_height(375.0)
+            .max_height(315.0)
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(t(Key::FeedbackKind));
-                    egui::ComboBox::from_id_salt("feedback-kind")
-                        .width(225.0)
-                        .selected_text(t(KINDS[self.kind].0))
-                        .show_ui(ui, |ui| {
-                            for (i, (key, _, _)) in KINDS.iter().enumerate() {
-                                if ui.selectable_value(&mut self.kind, i, t(*key)).changed() {
-                                    self.copied = false;
-                                }
-                            }
-                        });
-                });
-                ui.add_space(6.0);
-                egui::ScrollArea::vertical()
-                    .id_salt("feedback-editor")
-                    .max_height(126.0)
-                    .show(ui, |ui| {
-                        if ui
-                            .add(
-                                egui::TextEdit::multiline(&mut self.text)
-                                    .id(egui::Id::new(EDIT))
-                                    .desired_width(f32::INFINITY)
-                                    .desired_rows(6)
-                                    .hint_text(t(Key::FeedbackHint)),
-                            )
-                            .changed()
-                        {
+                ui.label(
+                    egui::RichText::new(t(Key::FeedbackIntro))
+                        .size(theme::FS_SMALL)
+                        .color(theme::text_2()),
+                );
+                ui.add_space(10.0);
+                ui.label(
+                    egui::RichText::new(t(Key::FeedbackType))
+                        .size(theme::FS_SMALL)
+                        .color(theme::text_2()),
+                );
+                ui.add_space(5.0);
+                let card_width = ((ui.available_width() - 24.0) / 4.0).max(82.0);
+                ui.horizontal(|ui| {
+                    for (i, (key, _, _)) in KINDS.iter().enumerate() {
+                        if feedback_type_card(ui, card_width, i, self.kind, *key) {
+                            self.kind = i;
                             self.copied = false;
                         }
-                    });
+                        if i + 1 != KINDS.len() {
+                            ui.add_space(8.0);
+                        }
+                    }
+                });
+                ui.add_space(12.0);
+                ui.label(
+                    egui::RichText::new(t(Key::FeedbackContent))
+                        .size(theme::FS_SMALL)
+                        .color(theme::text_2()),
+                );
                 ui.add_space(4.0);
+                if ui
+                    .add(
+                        egui::TextEdit::multiline(&mut self.text)
+                            .id(egui::Id::new(EDIT))
+                            .desired_width(f32::INFINITY)
+                            .desired_rows(5)
+                            .char_limit(2000)
+                            .margin(egui::Margin::same(12.0))
+                            .hint_text(t(Key::FeedbackHint)),
+                    )
+                    .changed()
+                {
+                    self.copied = false;
+                }
+                ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
-                    if ui
-                        .checkbox(&mut self.include, t(Key::FeedbackInclude))
-                        .changed()
-                    {
+                    let switched = feedback_toggle(ui, &mut self.include);
+                    if ui.selectable_label(self.include, t(Key::FeedbackInclude)).clicked() {
+                        self.include = !self.include;
+                        self.preview = false;
                         self.copied = false;
                     }
-                    ui.toggle_value(&mut self.preview, t(Key::FeedbackPreview));
+                    if switched {
+                        self.copied = false;
+                        if !self.include {
+                            self.preview = false;
+                        }
+                    }
+                    if ui.link(t(Key::FeedbackPreview)).clicked() {
+                        self.preview = !self.preview;
+                    }
                 });
-                let info = if self.preview || self.include {
-                    system_info(
+                if self.preview {
+                    let info = system_info(
                         ui.ctx(),
                         state.is_admin,
                         state.runtime.started_mode,
                         self.uses_dx12,
-                    )
-                } else {
-                    String::new()
-                };
-                if self.preview {
+                    );
                     ui.group(|ui| {
                         ui.label(&info);
                     });
                 }
-                ui.add_space(4.0);
-                ui.colored_label(theme::amber_text(), t(Key::FeedbackPrivacy));
-                let body = self.body(&info);
-                let links = self.links(&body);
-                if links.manual {
-                    ui.label(t(Key::FeedbackLong));
-                }
-                ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    ui.add_enabled_ui(!self.text.trim().is_empty(), |ui| {
-                        for (key, url) in [
-                            (Key::FeedbackOpen, links.github),
-                            (Key::FeedbackEmail, links.mail),
-                        ] {
-                            if ui.button(t(key)).clicked() {
-                                #[cfg(windows)]
-                                {
-                                    self.open_failed = !open_draft(&url, _modal);
-                                }
-                                #[cfg(not(windows))]
-                                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-                            }
-                        }
-                    });
-                    ui.hyperlink_to(t(Key::FeedbackBrowse), ISSUES);
-                });
-                if self.open_failed {
-                    ui.colored_label(theme::amber_text(), t(Key::FeedbackFailed));
-                }
-                ui.horizontal_wrapped(|ui| {
-                    if ui
-                        .add_enabled(
-                            !self.text.trim().is_empty(),
-                            egui::Button::new(t(if self.copied {
-                                Key::FeedbackCopied
-                            } else {
-                                Key::FeedbackCopy
-                            })),
-                        )
-                        .clicked()
-                    {
-                        ui.ctx().copy_text(body);
-                        self.copied = true;
-                    }
-                    if ui
-                        .add_enabled(
-                            !self.text.is_empty(),
-                            egui::Button::new(t(Key::FeedbackClear)),
-                        )
-                        .clicked()
-                    {
-                        *self = Self {
-                            uses_dx12: self.uses_dx12,
-                            ..Self::default()
-                        };
-                        egui::text_edit::TextEditState::default()
-                            .store(ui.ctx(), egui::Id::new(EDIT));
-                    }
-                    ui.label(brand::CONTACT_EMAIL);
-                });
             });
+
+        // The draft can scroll when metadata preview is expanded, while actions stay visible.
+        let info = if self.include {
+            system_info(
+                ui.ctx(),
+                state.is_admin,
+                state.runtime.started_mode,
+                self.uses_dx12,
+            )
+        } else {
+            String::new()
+        };
+        let body = self.body(&info);
+        let links = self.links(&body);
+        ui.add_space(4.0);
+        ui.colored_label(theme::text_2(), t(Key::FeedbackNotice))
+            .on_hover_text(t(Key::FeedbackPrivacy));
+        if links.manual {
+            ui.colored_label(theme::amber_text(), t(Key::FeedbackLong));
+        }
+        ui.add_space(7.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.add_enabled_ui(!self.text.trim().is_empty(), |ui| {
+                if ui
+                    .add(
+                        egui::Button::new(t(Key::FeedbackOpen))
+                            .fill(theme::accent())
+                            .min_size(egui::vec2(0.0, 34.0)),
+                    )
+                    .clicked()
+                {
+                    #[cfg(windows)]
+                    {
+                        self.open_failed = !open_draft(&links.github, _modal);
+                    }
+                    #[cfg(not(windows))]
+                    ui.ctx()
+                        .open_url(egui::OpenUrl::new_tab(links.github.clone()));
+                }
+            });
+            if ui.link(t(Key::FeedbackBrowse)).clicked() {
+                #[cfg(windows)]
+                {
+                    self.open_failed = !open_draft(ISSUES, _modal);
+                }
+                #[cfg(not(windows))]
+                ui.ctx().open_url(egui::OpenUrl::new_tab(ISSUES));
+            }
+            if ui
+                .add_enabled(
+                    !self.text.trim().is_empty(),
+                    egui::Button::new(t(if self.copied {
+                        Key::FeedbackCopied
+                    } else {
+                        Key::FeedbackCopy
+                    })),
+                )
+                .clicked()
+            {
+                ui.ctx().copy_text(body);
+                self.copied = true;
+            }
+            if ui.link(t(Key::FeedbackEmail)).clicked() && !self.text.trim().is_empty() {
+                #[cfg(windows)]
+                {
+                    self.open_failed = !open_draft(&links.mail, _modal);
+                }
+                #[cfg(not(windows))]
+                ui.ctx().open_url(egui::OpenUrl::new_tab(links.mail.clone()));
+            }
+            if ui
+                .add_enabled(
+                    !self.text.is_empty(),
+                    egui::Button::new(t(Key::FeedbackClear)),
+                )
+                .clicked()
+            {
+                *self = Self {
+                    uses_dx12: self.uses_dx12,
+                    ..Self::default()
+                };
+                egui::text_edit::TextEditState::default()
+                    .store(ui.ctx(), egui::Id::new(EDIT));
+            }
+        });
+        if self.open_failed {
+            ui.colored_label(theme::amber_text(), t(Key::FeedbackFailed));
+        }
     }
+}
+
+fn feedback_type_card(
+    ui: &mut egui::Ui,
+    width: f32,
+    index: usize,
+    selected: usize,
+    key: Key,
+) -> bool {
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(width, 64.0), egui::Sense::click());
+    let active = index == selected;
+    let fill = if active {
+        theme::with_alpha(theme::accent(), 0.12)
+    } else if response.hovered() {
+        theme::hover()
+    } else {
+        theme::surface()
+    };
+    let stroke = if active {
+        egui::Stroke::new(1.5_f32, theme::accent())
+    } else {
+        egui::Stroke::new(1.0_f32, theme::border())
+    };
+    ui.painter()
+        .rect(rect, egui::Rounding::same(8.0), fill, stroke);
+    let center = egui::pos2(rect.center().x, rect.top() + 21.0);
+    ui.painter()
+        .circle_filled(center, 13.0, if active { theme::accent() } else { theme::sel() });
+    ui.painter().text(
+        center,
+        egui::Align2::CENTER_CENTER,
+        ["!", "+", "♡", "文"][index],
+        egui::FontId::proportional(14.0),
+        if active {
+            theme::accent_fg()
+        } else {
+            theme::text_2()
+        },
+    );
+    ui.painter().text(
+        egui::pos2(rect.center().x, rect.bottom() - 13.0),
+        egui::Align2::CENTER_CENTER,
+        t(key),
+        theme::body(theme::FS_SMALL),
+        if active { theme::accent() } else { theme::text() },
+    );
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .clicked()
+}
+
+fn feedback_toggle(ui: &mut egui::Ui, value: &mut bool) -> bool {
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(38.0, 21.0), egui::Sense::click());
+    if response.clicked() {
+        *value = !*value;
+    }
+    let fill = if *value {
+        theme::accent()
+    } else {
+        theme::border()
+    };
+    ui.painter()
+        .rect_filled(rect, egui::Rounding::same(12.0), fill);
+    ui.painter().circle_filled(
+        egui::pos2(
+            if *value { rect.right() - 11.0 } else { rect.left() + 11.0 },
+            rect.center().y,
+        ),
+        7.0,
+        theme::surface(),
+    );
+    response.clicked()
 }
 
 #[cfg(test)]
