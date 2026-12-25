@@ -30,11 +30,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: MINGW64
-          update: false
-          install: mingw-w64-x86_64-toolchain
       - uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: x86_64-pc-windows-msvc
@@ -145,8 +140,10 @@ jobs:
           $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
           $before = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($before -ne $manifest.sha256 -or (Get-Item $exe).Length -ne $manifest.size) { throw 'Candidate hash/size mismatch.' }
+          New-Item -ItemType Directory evidence -Force | Out-Null
           ./scripts/verify-release.ps1 -Candidate $exe -ExpectedVersion $manifest.version -EvidenceRoot "$env:GITHUB_WORKSPACE/evidence"
-          if ($LASTEXITCODE -ne 0) { throw 'A2 candidate smoke test failed.' }
+          $smoke = Get-ChildItem evidence -Filter summary.json -Recurse | Select-Object -First 1
+          if (!$smoke -or (Get-Content $smoke.FullName -Raw | ConvertFrom-Json).automaticResult -ne 'passed') { throw 'A2 candidate smoke test failed.' }
           $p = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 8
           $p.Refresh()
@@ -156,7 +153,6 @@ jobs:
           if (!$p.WaitForExit(15000) -or $p.ExitCode -ne 0) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw 'GUI did not exit normally.' }
           $after = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($after -ne $before) { throw 'Candidate changed during smoke test.' }
-          New-Item -ItemType Directory evidence -Force | Out-Null
           @{ os=$os.Caption; build=$os.BuildNumber; architecture=$os.OSArchitecture; user=$identity.Name; sha256=$after; guiExitCode=$p.ExitCode; result='passed' } |
             ConvertTo-Json | Set-Content evidence/win10-acceptance.json -Encoding UTF8
       - uses: actions/upload-artifact@v4
