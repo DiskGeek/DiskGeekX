@@ -121,13 +121,13 @@ jobs:
     needs: build
     runs-on: [self-hosted, windows, x64, diskgeek-win10-clean]
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/download-artifact@v4
         with:
           name: release-${{ inputs.release_tag || github.ref_name }}
           path: candidate
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
       - name: Verify clean Windows 10 standard-user candidate and close normally
         shell: powershell -ExecutionPolicy Bypass -File {0}
         env:
@@ -140,7 +140,9 @@ jobs:
           $principal = [Security.Principal.WindowsPrincipal]::new($identity)
           if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Runner must use a standard user, not an administrator.' }
           $exe = (Get-ChildItem candidate -Filter DiskGeekX.exe -Recurse | Select-Object -First 1).FullName
-          $manifest = Get-Content (Get-ChildItem candidate -Filter candidate.json -Recurse | Select-Object -First 1).FullName -Raw | ConvertFrom-Json
+          $manifestPath = (Get-ChildItem candidate -Filter candidate.json -Recurse | Select-Object -First 1).FullName
+          if (!$exe -or !$manifestPath) { throw 'Downloaded artifact is missing the EXE or candidate metadata.' }
+          $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
           $before = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($before -ne $manifest.sha256 -or (Get-Item $exe).Length -ne $manifest.size) { throw 'Candidate hash/size mismatch.' }
           ./scripts/verify-release.ps1 -Candidate $exe -ExpectedVersion $manifest.version -EvidenceRoot "$env:GITHUB_WORKSPACE/evidence"
@@ -154,6 +156,7 @@ jobs:
           if (!$p.WaitForExit(15000) -or $p.ExitCode -ne 0) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw 'GUI did not exit normally.' }
           $after = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($after -ne $before) { throw 'Candidate changed during smoke test.' }
+          New-Item -ItemType Directory evidence -Force | Out-Null
           @{ os=$os.Caption; build=$os.BuildNumber; architecture=$os.OSArchitecture; user=$identity.Name; sha256=$after; guiExitCode=$p.ExitCode; result='passed' } |
             ConvertTo-Json | Set-Content evidence/win10-acceptance.json -Encoding UTF8
       - uses: actions/upload-artifact@v4
