@@ -35,7 +35,7 @@ jobs:
           msystem: MINGW64
           update: false
           install: mingw-w64-x86_64-toolchain
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: x86_64-pc-windows-gnu
       - name: Validate tag and bilingual release notes
