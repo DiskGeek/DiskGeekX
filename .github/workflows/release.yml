@@ -47,12 +47,13 @@ jobs:
           $notes = "docs/releases/$env:RELEASE_TAG.md"
           if (!(Test-Path $notes)) { throw "Missing bilingual release notes: $notes" }
           $text = Get-Content $notes -Raw -Encoding UTF8
-          if ($text -notmatch '(?m)^## English\s*$' -or $text -notmatch '(?m)^---\s*$' -or $text -notmatch '(?m)^## 中文\s*$') {
+          if ($text -cnotmatch '(?ms)^## English\s*$.+?^---\s*$.+?^## 中文\s*$.+?\S') {
             throw 'Release notes must contain English, ---, then 中文 sections.'
           }
       - name: Test and build Release candidate
         shell: pwsh
         env:
+          GH_TOKEN: ${{ github.token }}
           DGX_UPDATE_URL: https://github.com/DiskGeek/DiskGeekX/releases/latest/download/latest.json
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
         run: |
@@ -84,7 +85,12 @@ jobs:
           if ((Get-FileHash $zexe).Hash -ne $hash) { throw 'ZIP EXE hash mismatch.' }
           $manifest = Get-Content "${dist}/latest.json" -Raw | ConvertFrom-Json
           if ($manifest.asset.sha256 -ne $hash.ToLowerInvariant() -or $manifest.asset.size -ne $size) { throw 'latest.json EXE hash/size mismatch.' }
-          @{ version = $env:RELEASE_TAG.TrimStart('v'); sha256 = $hash; size = $size } |
+          $latest = gh release view --json tagName,assets | ConvertFrom-Json
+          $previous = @($latest.assets | Where-Object name -eq 'DiskGeekX.exe')
+          if ($LASTEXITCODE -ne 0 -or $previous.Count -ne 1) { throw 'Missing previous release size.' }
+          @{ version = $env:RELEASE_TAG.TrimStart('v'); sha256 = $hash; size = $size; commit = $env:GITHUB_SHA
+             previousTag = $latest.tagName; previousSize = $previous[0].size; deltaBytes = $size - $previous[0].size
+             zipSha256 = (Get-FileHash $zip).Hash; manifestSha256 = (Get-FileHash "${dist}/latest.json").Hash } |
             ConvertTo-Json | Set-Content "${dist}/candidate.json" -Encoding UTF8
           Copy-Item build-toolchain.log,tests.log,build.log "${dist}/"
       - name: Upload candidate artifact
@@ -148,11 +154,17 @@ jobs:
             throw "GUI exited during startup with code $($p.ExitCode). $detail"
           }
           if ($p.MainWindowHandle -eq 0) { Stop-Process -Id $p.Id -Force; throw 'GUI did not expose a main window on the interactive Win10 desktop.' }
+          try {
+            ./scripts/save-release-window.ps1 -Process $p -OutFile "$env:GITHUB_WORKSPACE/evidence/home.png"
+          } catch {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            throw
+          }
           if (!$p.CloseMainWindow()) { Stop-Process -Id $p.Id -Force; throw 'Could not request a normal GUI close.' }
           if (!$p.WaitForExit(15000) -or $p.ExitCode -ne 0) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw 'GUI did not exit normally.' }
           $after = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($after -ne $before) { throw 'Candidate changed during smoke test.' }
-          @{ os=$os.Caption; build=$os.BuildNumber; architecture=$os.OSArchitecture; user=$identity.Name; session=$session; sha256=$after; guiExitCode=$p.ExitCode; result='passed' } |
+          @{ os=$os.Caption; build=$os.BuildNumber; architecture=$os.OSArchitecture; user=$identity.Name; session=$session; signature=(Get-AuthenticodeSignature $exe).Status.ToString(); sha256=$after; guiExitCode=$p.ExitCode; result='passed' } |
             ConvertTo-Json | Set-Content evidence/win10-acceptance.json -Encoding UTF8
       - uses: actions/upload-artifact@v4
         if: always()
@@ -184,4 +196,9 @@ jobs:
           echo "$(jq -er .sha256 "$TAG/candidate.json")  $TAG/DiskGeekX.exe" | sha256sum --check
           gh release create "$TAG" "$TAG/DiskGeekX.exe" "DiskGeekX-$TAG-win64.zip" "$TAG/latest.json" \
             --draft --verify-tag --title "Disk Geek X $TAG" --notes-file "$TAG/RELEASE-NOTES.md"
+          mkdir uploaded
+          gh release download "$TAG" --dir uploaded
+          cmp "$TAG/DiskGeekX.exe" uploaded/DiskGeekX.exe
+          cmp "$TAG/latest.json" uploaded/latest.json
+          cmp "DiskGeekX-$TAG-win64.zip" "uploaded/DiskGeekX-$TAG-win64.zip"
           gh release edit "$TAG" --draft=false --latest
