@@ -144,10 +144,15 @@ jobs:
           ./scripts/verify-release.ps1 -Candidate $exe -ExpectedVersion $manifest.version -EvidenceRoot "$env:GITHUB_WORKSPACE/evidence"
           $smoke = Get-ChildItem evidence -Filter summary.json -Recurse | Select-Object -First 1
           if (!$smoke -or (Get-Content $smoke.FullName -Raw | ConvertFrom-Json).automaticResult -ne 'passed') { throw 'A2 candidate smoke test failed.' }
-          $p = Start-Process -FilePath $exe -PassThru
+          $stdout = Join-Path (Resolve-Path evidence).Path 'gui-stdout.log'
+          $stderr = Join-Path (Resolve-Path evidence).Path 'gui-stderr.log'
+          $p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           Start-Sleep -Seconds 8
           $p.Refresh()
-          if ($p.HasExited) { throw "GUI exited during startup with code $($p.ExitCode)." }
+          if ($p.HasExited) {
+            $detail = if (Test-Path $stderr) { Get-Content $stderr -Raw } else { '' }
+            throw "GUI exited during startup with code $($p.ExitCode). $detail"
+          }
           if ($p.MainWindowHandle -eq 0) { Stop-Process -Id $p.Id -Force; throw 'GUI did not expose a main window on the interactive Win10 desktop.' }
           if (!$p.CloseMainWindow()) { Stop-Process -Id $p.Id -Force; throw 'Could not request a normal GUI close.' }
           if (!$p.WaitForExit(15000) -or $p.ExitCode -ne 0) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw 'GUI did not exit normally.' }
