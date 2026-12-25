@@ -207,8 +207,8 @@ define_keys! {
     Language,
     FollowSystem,
     About,
-    Copyright,
-    Contact,
+    AboutVersion,
+    StarOnGitHub,
     // ---------- 主题 ----------
     Theme,
     ThemeAuto,

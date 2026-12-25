@@ -11,6 +11,8 @@
 
 /// 产品显示名（带空格，用于标题栏、EXE 属性、对话框）。
 pub const PRODUCT_NAME: &str = "Disk Geek X";
+pub const WEBSITE: &str = "https://diskgeek.com/";
+pub const GITHUB_REPO: &str = "https://github.com/DiskGeek/DiskGeekX";
 
 /// 版权年份与持有者（关于页与 EXE 属性同源）。
 pub const COPYRIGHT_YEAR: &str = "2026";

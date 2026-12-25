@@ -2,7 +2,7 @@
 //!
 //! 列表顺序：语言 → 主题 → 排除管理 → 用户反馈 → 检查更新 → 关于。
 //! 语言与主题切换立即生效并写回 `settings.json`；检查更新复用现有更新对话框；
-//! 关于页展示产品名、版本、版权与联系邮箱。
+//! 关于页展示产品信息、官网和 GitHub 仓库入口。
 
 use egui::{Align, Align2, Layout, Rect, RichText, Rounding, Sense, Vec2};
 
@@ -136,9 +136,11 @@ pub fn dialog(app: &mut SpaceLensApp, ctx: &egui::Context) {
                     |ui_body| {
                         ui_body.set_min_width(490.0);
                         ui_body.set_min_height(420.0);
-                        ui_body.add_space(4.0);
-                        ui_body.heading(section.label());
-                        ui_body.add_space(10.0);
+                        if section != Section::About {
+                            ui_body.add_space(4.0);
+                            ui_body.heading(section.label());
+                            ui_body.add_space(10.0);
+                        }
                         match section {
                             Section::Language => language_page(ui_body, state),
                             Section::Theme => theme_page(ui_body, state),
@@ -313,44 +315,145 @@ fn update_page(
     }
 }
 
-/// 关于：产品信息、版本号、版权与联系邮箱。
 fn about_page(ui: &mut egui::Ui) {
-    ui.label(
-        RichText::new(crate::brand::PRODUCT_NAME)
-            .size(20.0)
-            .strong()
-            .color(theme::text()),
-    );
-    ui.add_space(4.0);
-    ui.label(
-        RichText::new(crate::tf!(
-            Key::UpdateCurrent,
-            version = crate::update::current_version()
-        ))
-        .color(theme::text_2()),
-    );
-    ui.add_space(14.0);
-
-    ui.label(format!(
-        "{} © {} {}",
-        i18n::t(Key::Copyright),
-        crate::brand::COPYRIGHT_YEAR,
-        crate::brand::COPYRIGHT_HOLDER
-    ));
-    ui.label(
-        RichText::new(crate::brand::LICENSE_NAME)
-            .color(theme::text_2())
-            .size(theme::FS_SMALL),
-    );
-    ui.add_space(14.0);
-
-    ui.horizontal_wrapped(|ui| {
-        ui.label(format!("{}:", i18n::t(Key::Contact)));
-        ui.hyperlink_to(
-            crate::brand::CONTACT_EMAIL,
-            format!("mailto:{}", crate::brand::CONTACT_EMAIL),
-        );
+    use crate::brand;
+    let icon = ui.ctx().data_mut(|data| {
+        data.get_temp::<egui::TextureHandle>(egui::Id::new("about-icon"))
     });
+    let icon = icon.unwrap_or_else(|| {
+        let image = egui::ColorImage::from_rgba_unmultiplied(
+            [128, 128],
+            include_bytes!("../../assets/window-icon-128.rgba"),
+        );
+        let texture = ui.ctx().load_texture("about-icon", image, egui::TextureOptions::LINEAR);
+        ui.ctx().data_mut(|data| data.insert_temp(egui::Id::new("about-icon"), texture.clone()));
+        texture
+    });
+    ui.vertical_centered(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        ui.add_space(60.0);
+        ui.image((icon.id(), Vec2::splat(76.0)));
+        ui.add_space(12.0);
+        ui.label(RichText::new(brand::PRODUCT_NAME).size(24.0).strong().color(theme::text()));
+        ui.add_space(4.0);
+        ui.label(RichText::new(crate::tf!(
+            Key::AboutVersion, version = crate::update::current_version()
+        )).size(13.0).color(theme::text_2()));
+        ui.add_space(10.0);
+        ui.add(egui::Hyperlink::from_label_and_url(
+            RichText::new("diskgeek.com  ↗").size(14.0).color(theme::accent()),
+            brand::WEBSITE,
+        ).open_in_new_tab(true));
+        ui.add_space(22.0);
+        star_button(ui, i18n::t(Key::StarOnGitHub));
+        ui.add_space((ui.available_height() - 58.0).max(12.0));
+        ui.separator();
+        ui.add_space(12.0);
+        ui.label(RichText::new(format!(
+            "© {} {}    {}", brand::COPYRIGHT_YEAR, brand::COPYRIGHT_HOLDER, brand::LICENSE_NAME
+        )).size(12.0).color(theme::text_2()));
+    });
+}
+
+fn star_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
+    use egui::{Color32, Stroke};
+    let text = ui.painter().layout(
+        label.to_owned(), egui::FontId::proportional(14.0), Color32::WHITE,
+        (ui.available_width() - 66.0).max(1.0),
+    );
+    let size = egui::vec2(text.size().x + 66.0, (text.size().y + 18.0).max(40.0));
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
+    let active = response.hovered() || response.has_focus();
+    let pressed = response.is_pointer_button_down_on();
+    let bg = if ui.visuals().dark_mode {
+        Color32::from_rgb(54, 58, 65)
+    } else {
+        Color32::from_rgb(34, 40, 48)
+    };
+    let painter = ui.painter();
+    painter.rect_filled(rect, 6.0, if pressed { bg.gamma_multiply(0.85) }
+        else if active { bg.gamma_multiply(1.18) } else { bg });
+    if response.has_focus() {
+        painter.rect_stroke(rect.expand(2.0), 7.0, Stroke::new(1.5_f32, theme::accent()));
+    }
+    let center = egui::pos2(rect.left() + 29.0, rect.center().y + if pressed { 1.0 } else { 0.0 });
+    painter.galley(center + egui::vec2(17.0, -text.size().y / 2.0), text, Color32::WHITE);
+    // 星形是凹多边形，分成五个尖角和一个中心五边形填充。
+    let t = ui.ctx().animate_bool_with_time(response.id, active, 0.18);
+    let points: Vec<_> = (0..10).map(|i| {
+        let angle = (i as f32 * 36.0 - 90.0 - t * 10.0).to_radians();
+        center + Vec2::angled(angle) * (if i % 2 == 0 { 9.0 } else { 4.6 }) * (1.0 + t * 0.15)
+    }).collect();
+    let gold = Color32::from_rgb(255, 209, 91);
+    if active {
+        painter.add(egui::Shape::convex_polygon(points.iter().skip(1).step_by(2).copied().collect(), gold, Stroke::NONE));
+        for i in (0..10).step_by(2) {
+            painter.add(egui::Shape::convex_polygon(
+                vec![points[(i + 9) % 10], points[i], points[i + 1]], gold, Stroke::NONE,
+            ));
+        }
+    }
+    painter.add(egui::Shape::closed_line(points, Stroke::new(1.5_f32, if active { gold } else { Color32::WHITE })));
+    if response.clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(crate::brand::GITHUB_REPO));
+    }
+    response
+}
+
+#[cfg(test)]
+mod about_tests {
+    use super::*;
+
+    #[test]
+    fn localized_star_fits_and_stays_centered() {
+        let ctx = egui::Context::default();
+        for visuals in [egui::Visuals::light(), egui::Visuals::dark()] {
+            ctx.set_visuals(visuals);
+            for lang in i18n::Lang::ALL {
+                let _ = ctx.run(Default::default(), |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        ui.set_width(490.0);
+                        let center = ui.available_rect_before_wrap().center().x;
+                        ui.vertical_centered(|ui| {
+                            let r = star_button(ui, i18n::t_in(lang, Key::StarOnGitHub));
+                            assert!(r.rect.width() <= 490.0 && r.rect.height() <= 44.0, "{lang:?}");
+                            assert!((r.rect.center().x - center).abs() < 1.0);
+                        });
+                    });
+                });
+            }
+        }
+    }
+
+    #[test]
+    fn about_links_only_open_on_click() {
+        let ctx = egui::Context::default();
+        let frame = |events| {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(500.0, 420.0))),
+                events,
+                ..Default::default()
+            };
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().frame(egui::Frame::none()).show(ctx, |ui| {
+                    about_page(ui);
+                    assert!(ui.min_rect().height() <= 420.0);
+                });
+            }).platform_output.open_url
+        };
+        assert!(frame(vec![]).is_none());
+        for (y, url) in [(214.0, crate::brand::WEBSITE), (262.0, crate::brand::GITHUB_REPO)] {
+            let pos = egui::pos2(250.0, y);
+            let button = |pressed| egui::Event::PointerButton {
+                pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default(),
+            };
+            assert!(frame(vec![egui::Event::PointerMoved(pos)]).is_none());
+            assert!(frame(vec![button(true)]).is_none());
+            assert_eq!(frame(vec![button(false)]).map(|u| u.url), Some(url.to_owned()));
+        }
+    }
 }
 
 /// 排除管理：规则列表、范围切换、单项/批量恢复。
