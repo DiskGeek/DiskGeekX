@@ -37,7 +37,7 @@ jobs:
           install: mingw-w64-x86_64-toolchain
       - uses: dtolnay/rust-toolchain@1.99.1
         with:
-          targets: x86_64-pc-windows-gnu
+          targets: x86_64-pc-windows-msvc
       - name: Validate tag and bilingual release notes
         shell: pwsh
         env:
@@ -59,16 +59,16 @@ jobs:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $env:Path = "C:\msys64\mingw64\bin;$env:Path"
+          $env:RUSTFLAGS = '-C target-feature=+crt-static'
           rustc -Vv | Tee-Object build-toolchain.log
           cargo -V | Tee-Object -Append build-toolchain.log
-          cargo test --release --locked 2>&1 | Tee-Object tests.log
+          cargo test --release --locked --target x86_64-pc-windows-msvc 2>&1 | Tee-Object tests.log
           if ($LASTEXITCODE -ne 0) { throw 'A1 cargo test failed' }
-          cargo build --release --locked --bin DiskGeekX 2>&1 | Tee-Object -Append build.log
+          cargo build --release --locked --target x86_64-pc-windows-msvc --bin DiskGeekX 2>&1 | Tee-Object -Append build.log
           if ($LASTEXITCODE -ne 0) { throw 'A1 cargo build failed' }
           $dist = "dist/$env:RELEASE_TAG"
           New-Item -ItemType Directory $dist -Force | Out-Null
-          Copy-Item target/release/DiskGeekX.exe,LICENSE,README.zh-CN.md "${dist}/"
+          Copy-Item target/x86_64-pc-windows-msvc/release/DiskGeekX.exe,LICENSE,README.zh-CN.md "${dist}/"
           Copy-Item "docs/releases/$env:RELEASE_TAG.md" "${dist}/RELEASE-NOTES.md"
           $exe = (Resolve-Path "${dist}/DiskGeekX.exe").Path
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
