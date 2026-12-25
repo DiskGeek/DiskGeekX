@@ -129,7 +129,7 @@ jobs:
         with:
           ref: ${{ github.ref }}
       - name: Verify clean Windows 10 standard-user candidate and close normally
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass -File {0}
         env:
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
         run: |
