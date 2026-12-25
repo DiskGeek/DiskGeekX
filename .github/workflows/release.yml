@@ -1,0 +1,176 @@
+name: Build, verify on Windows 10, and publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing Cargo version tag used for a no-publish rehearsal
+        required: true
+        type: string
+      dry_run:
+        description: Build and run the Windows 10 gate without creating or publishing a Release
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-toolchain
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+      - name: Validate tag and bilingual release notes
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          $version = $env:RELEASE_TAG.TrimStart('v')
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          if ($version -ne $cargo) { throw "Tag $version does not match Cargo.toml $cargo" }
+          $notes = "docs/releases/$env:RELEASE_TAG.md"
+          if (!(Test-Path $notes)) { throw "Missing bilingual release notes: $notes" }
+          $text = Get-Content $notes -Raw -Encoding UTF8
+          if ($text -notmatch '(?m)^## English\s*$' -or $text -notmatch '(?m)^---\s*$' -or $text -notmatch '(?m)^## 中文\s*$') {
+            throw 'Release notes must contain English, ---, then 中文 sections.'
+          }
+      - name: Test and build Release candidate
+        shell: pwsh
+        env:
+          DGX_UPDATE_URL: https://github.com/DiskGeek/DiskGeekX/releases/latest/download/latest.json
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:Path = "C:\msys64\mingw64\bin;$env:Path"
+          rustc -Vv | Tee-Object build-toolchain.log
+          cargo -V | Tee-Object -Append build-toolchain.log
+          cargo test --release --locked 2>&1 | Tee-Object tests.log
+          if ($LASTEXITCODE -ne 0) { throw 'A1 cargo test failed' }
+          cargo build --release --locked --bin DiskGeekX 2>&1 | Tee-Object -Append build.log
+          if ($LASTEXITCODE -ne 0) { throw 'A1 cargo build failed' }
+          $dist = "dist/$env:RELEASE_TAG"
+          New-Item -ItemType Directory $dist -Force | Out-Null
+          Copy-Item target/release/DiskGeekX.exe,LICENSE,README.zh-CN.md "${dist}/"
+          Copy-Item "docs/releases/$env:RELEASE_TAG.md" "${dist}/RELEASE-NOTES.md"
+          $exe = (Resolve-Path "${dist}/DiskGeekX.exe").Path
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          $size = (Get-Item $exe).Length
+          if ($size -gt 12582912) { throw "EXE exceeds 12 MiB target: $size bytes" }
+          ./scripts/make-update-manifest.ps1 -Exe $exe -Version $env:RELEASE_TAG.TrimStart('v') `
+            -Url "https://github.com/DiskGeek/DiskGeekX/releases/download/$env:RELEASE_TAG/DiskGeekX.exe" `
+            -NotesUrl "https://github.com/DiskGeek/DiskGeekX/releases/tag/$env:RELEASE_TAG" `
+            -NotesFile "docs/releases/$env:RELEASE_TAG.md" -Out "${dist}/latest.json" | Out-Null
+          $zip = "dist/DiskGeekX-$env:RELEASE_TAG-win64.zip"
+          Compress-Archive -Path "${dist}/*" -DestinationPath $zip
+          $check = Join-Path $env:RUNNER_TEMP 'release-zip-check'
+          Expand-Archive $zip $check -Force
+          $zexe = Join-Path $check 'DiskGeekX.exe'
+          if ((Get-FileHash $zexe).Hash -ne $hash) { throw 'ZIP EXE hash mismatch.' }
+          $manifest = Get-Content "${dist}/latest.json" -Raw | ConvertFrom-Json
+          if ($manifest.asset.sha256 -ne $hash.ToLowerInvariant() -or $manifest.asset.size -ne $size) { throw 'latest.json EXE hash/size mismatch.' }
+          @{ version = $env:RELEASE_TAG.TrimStart('v'); sha256 = $hash; size = $size } |
+            ConvertTo-Json | Set-Content "${dist}/candidate.json" -Encoding UTF8
+          Copy-Item build-toolchain.log,tests.log,build.log "${dist}/"
+      - name: Upload candidate artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.ref_name }}
+          path: |
+            dist/${{ github.ref_name }}/DiskGeekX.exe
+            dist/${{ github.ref_name }}/latest.json
+            dist/${{ github.ref_name }}/candidate.json
+            dist/${{ github.ref_name }}/build-toolchain.log
+            dist/${{ github.ref_name }}/tests.log
+            dist/${{ github.ref_name }}/build.log
+            dist/${{ github.ref_name }}/RELEASE-NOTES.md
+            dist/DiskGeekX-${{ github.ref_name }}-win64.zip
+          if-no-files-found: error
+      - name: Create draft with tested candidate assets
+        if: ${{ github.event_name == 'push' || !inputs.dry_run }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          gh release create $env:RELEASE_TAG `
+            "dist/$env:RELEASE_TAG/DiskGeekX.exe" `
+            "dist/DiskGeekX-$env:RELEASE_TAG-win64.zip" `
+            "dist/$env:RELEASE_TAG/latest.json" `
+            --draft --verify-tag --title "Disk Geek X $env:RELEASE_TAG" `
+            --notes-file "docs/releases/$env:RELEASE_TAG.md"
+
+  windows-10-acceptance:
+    needs: build
+    runs-on: [self-hosted, windows, x64, diskgeek-win10-clean]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ github.ref_name }}
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Verify clean Windows 10 standard-user candidate and close normally
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $os = Get-CimInstance Win32_OperatingSystem
+          if ($os.Caption -notmatch 'Windows 10' -or $os.OSArchitecture -notmatch '64') { throw "Wrong OS: $($os.Caption) $($os.OSArchitecture)" }
+          $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+          if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Runner must use a standard user, not an administrator.' }
+          $exe = (Get-ChildItem candidate -Filter DiskGeekX.exe -Recurse | Select-Object -First 1).FullName
+          $manifest = Get-Content (Get-ChildItem candidate -Filter candidate.json -Recurse | Select-Object -First 1).FullName -Raw | ConvertFrom-Json
+          $before = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($before -ne $manifest.sha256 -or (Get-Item $exe).Length -ne $manifest.size) { throw 'Candidate hash/size mismatch.' }
+          ./scripts/verify-release.ps1 -Candidate $exe -ExpectedVersion $manifest.version -EvidenceRoot "$env:GITHUB_WORKSPACE/evidence"
+          if ($LASTEXITCODE -ne 0) { throw 'A2 candidate smoke test failed.' }
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 8
+          $p.Refresh()
+          if ($p.HasExited) { throw "GUI exited during startup with code $($p.ExitCode)." }
+          if ($p.MainWindowHandle -eq 0) { Stop-Process -Id $p.Id -Force; throw 'GUI did not expose a main window on the interactive Win10 desktop.' }
+          if (!$p.CloseMainWindow()) { Stop-Process -Id $p.Id -Force; throw 'Could not request a normal GUI close.' }
+          if (!$p.WaitForExit(15000) -or $p.ExitCode -ne 0) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; throw 'GUI did not exit normally.' }
+          $after = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($after -ne $before) { throw 'Candidate changed during smoke test.' }
+          @{ os=$os.Caption; build=$os.BuildNumber; architecture=$os.OSArchitecture; user=$identity.Name; sha256=$after; guiExitCode=$p.ExitCode; result='passed' } |
+            ConvertTo-Json | Set-Content evidence/win10-acceptance.json -Encoding UTF8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: win10-evidence-${{ github.ref_name }}
+          path: evidence
+          if-no-files-found: warn
+
+  publish:
+    needs: [build, windows-10-acceptance]
+    if: ${{ github.event_name == 'push' || !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish verified Release and mark latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh release edit "$env:RELEASE_TAG" --repo "$env:REPOSITORY" --draft=false --latest
