@@ -147,6 +147,8 @@ jobs:
           $stdout = Join-Path (Resolve-Path evidence).Path 'gui-stdout.log'
           $stderr = Join-Path (Resolve-Path evidence).Path 'gui-stderr.log'
           $p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          # Windows PowerShell 5.1 needs an open process handle to read ExitCode after exit.
+          $null = $p.Handle
           Start-Sleep -Seconds 8
           $p.Refresh()
           if ($p.HasExited) {
