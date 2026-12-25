@@ -57,13 +57,12 @@ windows-sys = { version = "0.59", features = [
 ] }
 
 [profile.release]
-opt-level = 3
-lto = "thin"
+opt-level = "s"
+lto = "fat"
 codegen-units = 1
 # 注意：不要设 panic = "abort"。
 # scan::start() 用 std::panic::catch_unwind 实现「永不 panic 到调用方」的契约
 # （MFT 记录来自可能损坏的卷，属不可信输入）。panic = "abort" 会让 catch_unwind
 # 完全失效，扫描线程任何 panic 直接终止整个进程。
-# 实测代价：不设 abort 时产物 4,696,576 B，设 abort 时为 4,440,576 B，
-# 即 **+256,000 B（约 250 KiB / +5.8%）**——为保住线程级 panic 隔离，接受该代价。
+# 为保留线程级 panic 隔离，不使用会使 catch_unwind 失效的 panic = "abort"。
 strip = true
