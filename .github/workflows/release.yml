@@ -262,6 +262,7 @@ jobs:
 
   site-deploy:
     needs: site-build
+    if: ${{ !cancelled() && needs.site-build.result == 'success' }}
     env:
       TAG: ${{ inputs.release_tag || github.ref_name }}
     runs-on: ubuntu-latest
