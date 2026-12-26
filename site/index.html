@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disk Geek X — Windows Disk Space Analyzer &amp; AI Agent CLI</title>
+<meta name="description" content="Find large files and folders on Windows with a portable treemap viewer. Run a read-only scan locally with an AI agent and get CSV and JSON reports.">
+<link rel="canonical" href="https://diskgeek.com/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://diskgeek.com/">
+<meta property="og:title" content="Disk Geek X — Windows disk analyzer for people and AI agents">
+<meta property="og:description" content="Explore a treemap or run a read-only scan from the command line. One portable Windows app.">
+<meta property="og:image" content="https://diskgeek.com/preview.png">
+<meta property="og:image:alt" content="Disk Geek X disk usage map and AI agent command-line preview">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Disk Geek X",
+  "alternateName": "DiskGeekX",
+  "url": "https://diskgeek.com/",
+  "image": "https://diskgeek.com/preview.png",
+  "operatingSystem": "Windows x64",
+  "softwareVersion": "1.1.1",
+  "applicationCategory": "UtilitiesApplication",
+  "description": "Windows disk space analyzer with a treemap and a read-only CLI for AI agents. Scans a folder or volume and exports CSV and JSON reports.",
+  "downloadUrl": "https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe",
+  "sameAs": "https://github.com/DiskGeek/DiskGeekX",
+  "license": "https://github.com/DiskGeek/DiskGeekX/blob/main/LICENSE",
+  "softwareHelp": "https://diskgeek.com/agents.txt"
+}
+</script>
+<meta name="theme-color" content="#EFF0EC">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─────────────  tokens  ───────────── */
+:root{
+  --vellum:#EFF0EC;
+  --panel:#0D1219;
+  --ink:#14181F;
+  --ink-soft:#59626F;
+  --rule:#C9CEC7;
+  --ultramarine:#2B3FEF;
+  --vermilion:#E0522B;
+  --grid:rgba(20,24,31,.05);
+  --wrap:1180px;
+  --tile-1:#1E2733;
+  --tile-2:#232D3B;
+  --tile-3:#283343;
+  --tile-hover:#39465C;
+  --fill:#4C5CFF;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+
+html{-webkit-text-size-adjust:100%}
+
+body{
+  margin:0;
+  background:var(--vellum);
+  color:var(--ink);
+  font-family:'Archivo','Helvetica Neue',Arial,sans-serif;
+  font-weight:400;
+  font-size:17px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+/* drafting-film grid, faint enough to read as paper texture */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+
+a{color:inherit}
+
+:focus-visible{outline:2px solid var(--ultramarine);outline-offset:3px}
+
+.mono{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 32px;position:relative;z-index:1}
+
+/* ─────────────  masthead  ───────────── */
+.masthead{
+  position:sticky;top:0;z-index:50;
+  background:rgba(239,240,236,.88);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--rule);
+}
+.masthead-inner{display:flex;align-items:center;gap:40px;height:66px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.mark{width:24px;height:24px;display:block;color:var(--ink)}
+.brand-name{
+  font-weight:700;font-stretch:112%;font-size:1.0625rem;
+  letter-spacing:-.015em;
+}
+.brand-product{
+  font-family:'IBM Plex Mono',monospace;font-size:.75rem;
+  color:var(--ink-soft);letter-spacing:.02em;
+  padding-left:11px;margin-left:3px;border-left:1px solid var(--rule);
+}
+.nav{display:flex;gap:28px;margin-left:auto}
+.nav a{
+  text-decoration:none;font-size:.9375rem;font-weight:500;color:var(--ink-soft);
+  padding:4px 0;border-bottom:1px solid transparent;transition:color .15s,border-color .15s;
+}
+.nav a:hover{color:var(--ink);border-color:var(--ink)}
+
+/* ─────────────  buttons  ───────────── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 22px;border-radius:0;border:1px solid var(--ink);
+  font:inherit;font-weight:600;font-size:.9375rem;letter-spacing:.005em;
+  text-decoration:none;cursor:pointer;white-space:nowrap;
+  transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+.btn-primary{background:var(--ink);color:var(--vellum)}
+.btn-primary:hover{background:var(--ultramarine);border-color:var(--ultramarine)}
+.btn-quiet{background:transparent;color:var(--ink);border-color:var(--rule)}
+.btn-quiet:hover{border-color:var(--ink)}
+.masthead .btn{padding:9px 16px;font-size:.875rem}
+
+/* ─────────────  hero  ───────────── */
+.hero{padding:54px 0}
+.eyebrow{margin:0 0 20px;text-transform:uppercase;font-size:.76rem;letter-spacing:.07em;color:var(--ink-soft)}
+.hero-title span{color:var(--ultramarine)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:64px;align-items:center}
+.hero-title{
+  margin:0 0 22px;
+  font-size:clamp(2rem,5.2vw,3.9rem);
+  line-height:.98;letter-spacing:-.032em;
+  font-weight:700;font-stretch:118%;
+}
+.hero-sub{margin:0 0 34px;max-width:44ch;font-size:1.125rem;color:var(--ink-soft);line-height:1.62}
+.download-info{margin:14px 0 0;font-size:.875rem;color:var(--ink-soft)}
+.download-info a{color:inherit;text-underline-offset:3px}
+.download-info .quote{display:inline-block;color:var(--ultramarine);font-weight:600;padding:8px 0}
+.guide-links{display:flex;flex-wrap:wrap;gap:10px 24px;margin:0 0 24px;font-size:.95rem;color:var(--ultramarine);text-underline-offset:4px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ─────────────  instrument (the dark screen)  ───────────── */
+.instrument{background:var(--panel);border:1px solid var(--ink);color:#E9ECEF}
+.instrument-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.09);
+}
+.app-title{font-weight:600;font-size:.875rem;letter-spacing:.005em}
+.sample-tag{margin-left:8px;font-family:'IBM Plex Mono',monospace;font-weight:400;font-size:.6875rem;letter-spacing:.02em;color:rgba(200,210,225,.55)}
+.instrument-head .vol{display:flex;gap:14px;font-size:.75rem;color:rgba(200,210,225,.6)}
+.treemap{position:relative;overflow:hidden;width:100%;height:290px;background:var(--panel)}
+
+.tile{
+  position:absolute;padding:0;margin:0;border:1px solid var(--panel);
+  background:var(--tb,var(--tile-2));cursor:pointer;overflow:hidden;
+  opacity:0;transform:scale(.94);
+  transition:opacity .5s cubic-bezier(.2,.7,.2,1),
+             transform .5s cubic-bezier(.2,.7,.2,1),
+             background .15s ease;
+  transition-delay:var(--d,0ms);
+}
+.treemap.in .tile{opacity:1;transform:none}
+.tile:hover,.tile:focus-visible{background:var(--tile-hover)}
+.tile:focus-visible{outline:2px solid #fff;outline-offset:-3px;z-index:3}
+.tile .fill{
+  position:absolute;left:0;right:0;bottom:0;height:0%;
+  background:var(--fill);
+  transition:height .85s cubic-bezier(.2,.8,.2,1) .4s;
+}
+.treemap.in .tile .fill{height:var(--h,0%)}
+.tile-label{
+  position:absolute;left:11px;top:9px;z-index:2;pointer-events:none;
+  display:flex;flex-direction:column;gap:1px;text-align:left;
+}
+.tile-label b{font-weight:600;font-size:11.5px;letter-spacing:.01em;color:rgba(244,246,248,.94)}
+.tile-label i{font-family:'IBM Plex Mono',monospace;font-style:normal;font-size:10.5px;color:rgba(196,208,226,.6)}
+
+.readout{padding:14px 16px;border-top:1px solid rgba(255,255,255,.09)}
+.ro-main{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:10px}
+.ro-name{font-weight:600;font-size:1rem;letter-spacing:-.01em}
+.ro-size{font-size:1rem;color:#fff}
+.ro-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px}
+.ro-grid>div{display:flex;flex-direction:column;gap:1px}
+.ro-k{font-size:.7rem;color:rgba(200,210,225,.55);letter-spacing:.01em}
+.ro-v{font-size:.875rem}
+.ro-v.accent{color:#8794FF}
+.instrument-hint{
+  margin:0;padding:0 16px 14px;font-size:.72rem;color:#bac6d8;
+  display:flex;align-items:center;gap:8px;
+}
+.instrument-hint::before{content:"";width:7px;height:7px;background:var(--fill);flex:none}
+
+/* ─────────────  tagline band  ───────────── */
+.band{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:rgba(255,255,255,.45)}
+.band-grid{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
+.band-cell{padding:44px 48px 44px 0;display:flex;flex-direction:column;gap:6px}
+.band-cell+.band-cell{padding-left:48px;border-left:1px solid var(--rule)}
+.band-note{margin:0;font-size:.9375rem;color:var(--ink-soft)}
+
+/* ─────────────  sections  ───────────── */
+.section{padding:92px 0;border-top:1px solid var(--rule)}
+.section-title{
+  margin:0 0 18px;max-width:22ch;
+  font-size:clamp(1.75rem,3.4vw,2.6rem);
+  font-weight:700;font-stretch:112%;letter-spacing:-.025em;line-height:1.06;
+}
+/* Sample views and agent tasks */
+[id]{scroll-margin-top:84px}
+button{font:inherit;cursor:pointer;color:inherit}
+.switch,.tasks,.links,.outputs,.trace{display:flex;align-items:center}
+.switch button,.tasks button{flex:1;border:0;background:transparent;font-weight:600;font-size:.9rem;padding:12px 2px}
+.switch button{color:#bdc8dc;background:#202a37}
+.switch button:hover{background:#344158}
+.switch button[aria-pressed=true],.prompt-box button{background:var(--ultramarine);color:white}
+.instrument :focus-visible{outline:2px solid white;outline-offset:-3px}
+.instrument-head .sample-tag,.ro-k,.tile-label i{color:#bcc9db}
+#agent-view{min-height:484px}
+.console{padding:20px;font-size:.9rem}
+.request{margin:0 0 18px auto;background:#243247;padding:9px 14px;width:fit-content;border-radius:12px 12px 0 12px}
+.console code{display:block;color:#d6defc;overflow-wrap:anywhere}
+.console code::before{content:'> ';color:#8794ff}
+.trace,.outputs{justify-content:space-between;font-size:.8rem;gap:8px;flex-wrap:wrap}
+.trace{color:#8bdfbf;margin:12px 0}
+.scope{display:flex;gap:6px;margin-bottom:12px}
+.scope button{border:1px solid #495468;background:none;padding:6px 12px;font-size:.8rem}
+.scope button[aria-pressed=true]{background:#d6defc;color:var(--panel)}
+.scope button:hover{border-color:white}
+.scan-note{color:#bcc9db;font-size:.8rem;margin:10px 0}
+.links{flex-wrap:wrap}
+.prompt-box details{margin-bottom:16px;font-size:.83rem;color:var(--ink-soft)}
+.prompt-box summary{cursor:pointer;color:var(--ultramarine)}
+#instructions{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.bars div{display:flex;justify-content:space-between;background:#202a37;margin:10px 0;padding:9px 12px;position:relative}
+.bars div::after{content:'';position:absolute;bottom:0;left:0;width:var(--share);height:4px;background:#7583ff;animation:grow .45s ease-out}
+@keyframes grow{from{width:0}}
+.outputs{margin-top:24px}
+.outputs a{border:1px solid #495468;text-decoration:none;padding:9px}
+.outputs a:hover{background:#263344}
+.links{gap:22px;margin-top:16px;font-size:.9rem;color:var(--ultramarine);text-underline-offset:4px}
+.tasks{gap:4px}
+.tasks button{color:var(--ink-soft);border-bottom:2px solid var(--rule)}
+.tasks button:hover,.tasks button[aria-pressed=true]{color:var(--ultramarine);border-color:currentColor}
+.prompt-box{background:white;border:1px solid var(--rule);padding:20px;font-size:.95rem}
+#prompt{margin:0 0 18px;min-height:4.8em}
+.prompt-box button{border:0;padding:10px 16px}
+.prompt-box button:hover{background:var(--ink)}
+#feedback{margin-left:8px;font-size:.8rem}
+
+/* specs table */
+.table{width:100%;border-collapse:collapse;font-size:.9375rem}
+.table th,.table td{text-align:left;padding:18px 0;border-top:1px solid var(--rule);vertical-align:top}
+.table tr:last-child th,.table tr:last-child td{border-bottom:1px solid var(--rule)}
+.table th{width:190px;font-weight:600;font-stretch:108%;padding-right:48px}
+.table td{color:var(--ink-soft)}
+
+/* footer */
+.footer{padding:40px 0;border-top:1px solid var(--rule)}
+.footer-inner{display:flex;align-items:center;gap:28px;flex-wrap:wrap;font-size:.875rem;color:var(--ink-soft)}
+.footer .brand-name{font-size:.9375rem;color:var(--ink)}
+.footer-links{margin-left:auto;display:flex;gap:24px;flex-wrap:wrap}
+.footer-links a{text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s,color .15s}
+.footer-links a:hover{color:var(--ink);border-color:var(--rule)}
+
+/* ─────────────  responsive  ───────────── */
+@media (max-width:1020px){
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .hero{padding:56px 0 64px}
+}
+@media (max-width:780px){
+  body{font-size:16px}
+  .nav{display:none}
+  .masthead-inner{height:60px;gap:16px;justify-content:space-between}
+  .brand-product{display:none}
+  .section{padding:64px 0}
+  .band-grid{grid-template-columns:1fr}
+  .band-cell{padding:30px 0}
+  .band-cell+.band-cell{border-left:0;border-top:1px solid var(--rule);padding-left:0}
+  .hero-title{font-size:clamp(2rem,10vw,3.8rem)}
+  .table th{width:130px;padding-right:20px}
+  .hero-actions .btn{flex:1;padding:12px}
+}
+@media (max-width:640px){
+  .wrap{padding:0 20px}
+  .ro-grid{gap:6px}
+  .ro-v{font-size:.78rem}
+  .console{padding:14px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.001ms !important;animation-duration:.001ms !important}
+  .tile{opacity:1;transform:none}
+  .tile .fill{height:var(--h,0%)}
+}
+</style>
+<noscript>
+  <style>
+    .switch,#map-view,.tasks,#copy,.scope{display:none}
+    #agent-view[hidden]{display:block}
+  </style>
+</noscript>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <a class="brand" href="#top" aria-label="DiskGeek home">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/>
+        <path d="M12 12 L12 2 A10 10 0 0 1 21.5 15 Z" fill="currentColor"/>
+      </svg>
+      <span class="brand-name">DiskGeek</span>
+      <span class="brand-product">Disk Geek X</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#agents">AI agents</a>
+      <a href="#specs">Specs</a>
+      <a href="/pricing">Pricing</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX">GitHub</a>
+    </nav>
+    <a class="btn btn-primary" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ── hero ── -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1 class="eyebrow mono">Disk Geek X &nbsp; / &nbsp; Windows disk analyzer</h1>
+        <p class="hero-title">See your disk.<br><span>Ask your agent.</span></p>
+        <p class="hero-sub">Disk Geek X is a portable Windows disk space analyzer. Find large folders on a treemap, or let a local AI agent use the read-only CLI to generate CSV and JSON reports.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download for Windows</a>
+          <a class="btn btn-quiet" href="#agents">Get agent prompts ↓</a>
+        </div>
+        <p class="download-info">Windows x64 · No installer · <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest">Release notes &amp; ZIP</a></p>
+        <p class="download-info" style="margin-top:2px">For teams &amp; businesses · <a class="quote" href="/pricing">See pricing &amp; licenses →</a></p>
+      </div>
+
+      <div class="instrument" id="demo">
+        <div class="switch" role="group" aria-label="Interactive sample">
+          <button aria-pressed="false" aria-controls="map-view">▦ &nbsp; Disk map</button>
+          <button aria-pressed="true" aria-controls="agent-view">&gt;_ &nbsp; AI agent</button>
+        </div>
+        <div id="map-view" hidden>
+          <div class="instrument-head">
+            <span class="app-title">Windows (C:)</span><span class="sample-tag">Sample scan · 512 GB</span>
+          </div>
+          <div class="treemap" id="treemap"></div>
+          <div class="readout" id="readout" aria-live="polite"></div>
+          <p class="instrument-hint mono">Blue = review candidates · Select a folder</p>
+        </div>
+        <div id="agent-view">
+          <div class="instrument-head"><span class="app-title">cmd.exe</span><span class="sample-tag">1.1.1 sample · No disk access</span></div>
+          <div class="console">
+            <p class="request">“What’s taking up space in Demo?”</p>
+            <div class="scope" role="group" aria-label="Sample CSV scope">
+              <button aria-pressed="true">Full CSV</button>
+              <button aria-pressed="false">--top 2</button>
+            </div>
+            <code id="command">C:\Tools\DiskGeekX.exe --scan Demo --out scan.csv --mode dir</code>
+            <div class="trace mono"><span>✓ Exit 0 · JSON ok</span><span id="verified" aria-live="polite">5/5 rows · 0 skipped</span></div>
+            <div class="bars" id="full-rows">
+              <div style="--share:66.67%">cache\ <span>8 MiB</span></div>
+              <div style="--share:25%">photo.jpg <span>3 MiB</span></div>
+              <div style="--share:8.33%">build.log <span>1 MiB</span></div>
+            </div>
+            <div class="bars" id="top-rows" hidden>
+              <div style="--share:100%">Demo\ (root) <span>12 MiB</span></div>
+              <div style="--share:66.67%">cache\ <span>8 MiB</span></div>
+            </div>
+            <p class="scan-note">3 files · 12 MiB · <span id="scope-note">Direct children only. The cache includes data.bin.</span></p>
+            <div class="outputs mono"><a href="scan.json">{ } scan.json ↗</a><a href="scan.csv" download>↓ scan.csv</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="agents">
+    <div class="wrap band-grid">
+      <div class="band-cell">
+        <p class="eyebrow mono">AI agent toolkit</p>
+        <h2 class="section-title">Give your agent a task.</h2>
+        <p class="band-note">Download DiskGeekX.exe. Paste a prompt into an AI agent with Windows shell access, then tell it where you saved the app. The CLI scans and reports only.</p>
+        <div class="links"><a href="agents.txt">Quickstart ↗</a><a href="https://github.com/DiskGeek/DiskGeekX/blob/main/AGENTS.md">AGENTS.md ↗</a><a href="contract.json">CLI contract ↗</a></div>
+      </div>
+      <div class="band-cell">
+        <div class="tasks" role="group" aria-label="Agent task">
+          <button aria-pressed="true">Largest files</button>
+          <button aria-pressed="false">Cache</button>
+          <button aria-pressed="false">Logs</button>
+        </div>
+        <div class="prompt-box">
+          <p id="prompt" aria-live="polite">Use Disk Geek X to show the five largest files in my Downloads folder. Exclude directories (attrs bit 0x1) and sort by numeric size. Show sizes and absolute paths.</p>
+          <details id="rules"><summary>Included CLI instructions</summary>
+            <div id="instructions">Use the verified absolute path to DiskGeekX.exe (0.3.0 or later). Ask me if the executable or target is unclear. Keep reports local. Never delete, move or rename scanned items. No GUI automation.
+
+Run --print-contract with a fresh JSON path first. Then use --scan &lt;target&gt; --out &lt;unique.csv&gt; without --top. Check free space first. Use fresh outputs outside the target. In PowerShell use Start-Process -Wait -PassThru with correctly quoted arguments, not &amp;. Read files, not stdout.
+
+Require exit 0, fresh matching JSON with status ok, and csv.rows equal to the UTF-8 Import-Csv record count. Stop on failure. Report warnings, skipped, mode_actual, fallback_reason and is_admin. Never count both a parent and its descendants. Exclude system_protected from cleanup suggestions. Use path_abs and size; do not promise recoverable space.</div>
+          </details>
+          <button class="btn btn-primary" id="copy">Copy prompt</button>
+          <span role="status" id="feedback"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── specs ── -->
+  <section class="section" id="specs">
+    <div class="wrap">
+      <h2 class="section-title">Specs</h2>
+        <nav class="guide-links" aria-label="Product guides">
+          <a href="/windows-disk-analyzer">Find large folders on Windows →</a>
+          <a href="/ai-agent-cli">Verify an AI agent scan →</a>
+          <a href="/ntfs-hard-links">Hard-link test: Disk Geek X vs. PowerShell →</a>
+        </nav>
+      <table class="table">
+        <tbody>
+          <tr>
+            <th scope="row">Platforms</th>
+            <td>Windows x64</td>
+          </tr>
+          <tr>
+            <th scope="row">Volumes</th>
+            <td>NTFS, FAT32, and exFAT</td>
+          </tr>
+          <tr>
+            <th scope="row">Footprint</th>
+            <td>Portable EXE · 11.2 MiB &nbsp; / &nbsp; ZIP · 5.0 MiB</td>
+          </tr>
+          <tr>
+            <th scope="row">Your data</th>
+            <td>Local scans. Reports contain file paths; review before sharing.</td>
+          </tr>
+          <tr>
+            <th scope="row">CLI</th>
+            <td>Read-only · <a href="scan.csv">CSV file list</a> + <a href="scan.json">JSON scan report</a></td>
+          </tr>
+          <tr>
+            <th scope="row">Availability</th>
+            <td>Free for personal and noncommercial use · <a href="/commercial">Commercial licensing</a> · <a href="mailto:diskgeekx@gmail.com?subject=Disk%20Geek%20X%20commercial%20license">Request a quote</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:18px;height:18px">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      <circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/>
+      <path d="M12 12 L12 2 A10 10 0 0 1 21.5 15 Z" fill="currentColor"/>
+    </svg>
+    <span class="brand-name">DiskGeek</span>
+    <span>&copy; 2026 DiskGeek</span>
+    <nav class="footer-links" aria-label="Footer"><a href="/pricing">Pricing</a> <a href="/commercial">Licensing</a> <a href="/terms">Terms</a> <a href="/privacy">Privacy</a> <a href="/refund">Refunds</a> <a href="/contact">Contact</a>
+      <a href="#agents">AI agents</a>
+      <a href="#specs">Specs</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX">GitHub</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  function choose(buttons, active) {
+    buttons.forEach(button => button.setAttribute('aria-pressed', button === active));
+  }
+  const views = document.querySelectorAll('.switch button');
+  views.forEach(button => button.addEventListener('click', () => {
+    choose(views, button);
+    views.forEach(tab => {
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== button;
+    });
+    if (button === views[0]) render();
+  }));
+  const scopes = document.querySelectorAll('.scope button');
+  const fullCommand = document.getElementById('command').textContent;
+  const fullNote = document.getElementById('scope-note').textContent;
+  scopes.forEach((button, i) => button.addEventListener('click', () => {
+    choose(scopes, button);
+    const stem = i ? 'top' : 'scan';
+    document.getElementById('command').textContent = i
+      ? fullCommand.replace('scan.csv', 'top.csv') + ' --top 2' : fullCommand;
+    document.getElementById('verified').textContent = (i ? '2/2' : '5/5') + ' rows · 0 skipped';
+    document.getElementById('full-rows').hidden = i === 1;
+    document.getElementById('top-rows').hidden = i === 0;
+    document.getElementById('scope-note').textContent = i
+      ? 'Root counts as one row. JSON totals stay full; the CSV misses the log.' : fullNote;
+    document.querySelector('.outputs a:first-child').href = stem + '.json';
+    document.querySelector('.outputs a:first-child').textContent = '{ } ' + stem + '.json ↗';
+    document.querySelector('.outputs a:last-child').href = stem + '.csv';
+    document.querySelector('.outputs a:last-child').textContent = '↓ ' + stem + '.csv';
+  }));
+
+  const taskButtons = document.querySelectorAll('.tasks button');
+  const promptText = document.getElementById('prompt');
+  const feedback = document.getElementById('feedback');
+  const prompts = [
+    promptText.textContent,
+    'Use Disk Geek X on a folder I choose. List reclaim_class=cache candidates with paths, sizes and reasons. Keep only the highest matching ancestors. Flag possible missed caches such as GPUCache and Code Cache separately. Stop for my review.',
+    'Use Disk Geek X on a folder I choose. Group files classified as log by their immediate parent folder. Rank folders by total logical size and show the largest log path in each.'
+  ];
+  taskButtons.forEach((button, i) => button.addEventListener('click', () => {
+    choose(taskButtons, button);
+    promptText.textContent = prompts[i];
+    feedback.textContent = '';
+  }));
+  document.getElementById('copy').addEventListener('click', async () => {
+    const task = promptText.textContent;
+    try {
+      const base = location.protocol === 'file:' ? 'https://diskgeek.com/' : location.href;
+      const instructions = document.getElementById('instructions').textContent;
+      await navigator.clipboard.writeText(task + '\n\n' + instructions + '\nCLI guide: ' + new URL('agents.txt', base));
+      if (task === promptText.textContent) feedback.textContent = 'Copied with instructions ✓';
+    } catch {
+      document.getElementById('rules').open = true;
+      const range = document.createRange();
+      range.setStartBefore(promptText);
+      range.setEndAfter(document.getElementById('instructions'));
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      feedback.textContent = 'Select Copy manually';
+    }
+  });
+
+  /* ── sample volume ──────────────────────────────────────────
+     sizes in GB. reclaim = space flagged for review in this sample.   */
+  var DATA = {
+    name: 'Windows (C:)',
+    total: 512,
+    children: [
+      { name: 'Videos',       size: 140, reclaim: 64 },
+      { name: 'Pictures',     size: 86,  reclaim: 12 },
+      { name: 'Dev',          size: 72,  reclaim: 51 },
+      { name: 'Other',        size: 96,  reclaim: 9  },
+      { name: 'Downloads',    size: 34,  reclaim: 12 },
+      { name: 'Program Files', size: 28, reclaim: 4  },
+      { name: 'Music',        size: 22,  reclaim: 3  },
+      { name: 'Documents',    size: 18,  reclaim: 2  },
+      { name: 'Windows',      size: 16,  reclaim: 0  }
+    ]
+  };
+
+  var panel   = document.getElementById('treemap');
+  var readout = document.getElementById('readout');
+
+  function fmt(gb) {
+    return gb >= 1000 ? (gb / 1000).toFixed(2) + ' TB' : gb.toFixed(1) + ' GB';
+  }
+
+  /* worst aspect ratio of a candidate row laid along `side` */
+  function worst(row, side) {
+    var area = 0, i;
+    for (i = 0; i < row.length; i++) area += row[i].area;
+    var t = area / side;
+    var w = 0;
+    for (i = 0; i < row.length; i++) {
+      var l = row[i].area / t;
+      var r = Math.max(t / l, l / t);
+      if (r > w) w = r;
+    }
+    return w;
+  }
+
+  /* squarified treemap → array of {name,size,reclaim,x,y,w,h} */
+  function layout(items, x, y, w, h) {
+    var out = [];
+    var nodes = [], i, n;
+    for (i = 0; i < items.length; i++) {
+      if (items[i].size > 0) {
+        n = {};
+        for (var k in items[i]) n[k] = items[i][k];
+        nodes.push(n);
+      }
+    }
+    var total = 0;
+    for (i = 0; i < nodes.length; i++) total += nodes[i].size;
+    if (!total || w <= 0 || h <= 0) return out;
+
+    var scale = (w * h) / total;
+    for (i = 0; i < nodes.length; i++) nodes[i].area = nodes[i].size * scale;
+    nodes.sort(function (a, b) { return b.area - a.area; });
+
+    var rx = x, ry = y, rw = w, rh = h;
+    i = 0;
+    while (i < nodes.length && rw > 0.5 && rh > 0.5) {
+      var wide = rw >= rh;
+      var side = wide ? rh : rw;
+      var row = [], j = i;
+      while (j < nodes.length) {
+        var trial = row.concat([nodes[j]]);
+        if (row.length === 0) { row = trial; j++; continue; }
+        if (worst(trial, side) <= worst(row, side)) { row = trial; j++; }
+        else break;
+      }
+      var area = 0;
+      for (var m = 0; m < row.length; m++) area += row[m].area;
+      var thick = area / side;
+      var off = 0;
+      for (var q = 0; q < row.length; q++) {
+        var node = row[q];
+        var len = side * (node.area / area);
+        if (wide) out.push({ d: node, x: rx, y: ry + off, w: thick, h: len });
+        else      out.push({ d: node, x: rx + off, y: ry, w: len, h: thick });
+        off += len;
+      }
+      if (wide) { rx += thick; rw -= thick; }
+      else      { ry += thick; rh -= thick; }
+      i = j;
+    }
+    return out;
+  }
+
+  function showFolder(d) {
+    readout.innerHTML =
+      '<div class="ro-main"><span class="ro-name">' + d.name + '</span>' +
+      '<span class="ro-size mono">' + fmt(d.size) + '</span></div>' +
+      '<div class="ro-grid">' +
+        '<div><span class="ro-k">Review candidates</span><span class="ro-v mono accent">' +
+          (d.reclaim ? fmt(d.reclaim) : 'nothing to review') + '</span></div>' +
+        '<div><span class="ro-k">Share of volume</span><span class="ro-v mono">' +
+          ((d.size / DATA.total) * 100).toFixed(1) + '%</span></div>' +
+      '</div>';
+  }
+
+  function showSummary() {
+    var largest = DATA.children.reduce(function (a, b) { return b.size > a.size ? b : a; });
+    readout.innerHTML =
+      '<div class="ro-main"><span class="ro-name">' + DATA.name + '</span>' +
+      '<span class="ro-size mono">' + DATA.total + ' GB</span></div>' +
+      '<div class="ro-grid">' +
+        '<div><span class="ro-k">Review candidates</span><span class="ro-v mono accent">' + fmt(DATA.children.reduce(function (sum, d) { return sum + d.reclaim; }, 0)) + '</span></div>' +
+        '<div><span class="ro-k">Largest folder</span><span class="ro-v mono">' + largest.name + '</span></div>' +
+      '</div>';
+  }
+
+  function render() {
+    var rect = panel.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    panel.innerHTML = '';
+
+    var tiles = layout(DATA.children, 0, 0, rect.width, rect.height);
+    var shades = ['--tile-2', '--tile-1', '--tile-3'];
+
+    tiles.forEach(function (t, idx) {
+      var d = t.d;
+      var el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'tile';
+      el.style.left   = t.x + 'px';
+      el.style.top    = t.y + 'px';
+      el.style.width  = t.w + 'px';
+      el.style.height = t.h + 'px';
+      el.style.setProperty('--tb', 'var(' + shades[idx % shades.length] + ')');
+      el.style.setProperty('--d', (idx * 24) + 'ms');
+      el.setAttribute('aria-label',
+        d.name + ', ' + fmt(d.size) + ', ' + (d.reclaim ? fmt(d.reclaim) + ' review candidates' : 'nothing to review'));
+
+      var pct = d.size > 0 ? (d.reclaim / d.size) * 100 : 0;
+      el.innerHTML = '<span class="fill" style="--h:' + pct.toFixed(2) + '%"></span>';
+
+      if (t.w > 64 && t.h > 46) {
+        el.insertAdjacentHTML('beforeend',
+          '<span class="tile-label"><b>' + d.name + '</b><i>' + fmt(d.size) + '</i></span>');
+      }
+
+      el.addEventListener('mouseenter', function () { showFolder(d); });
+      el.addEventListener('focus',      function () { showFolder(d); });
+      el.addEventListener('click',      function () { showFolder(d); });
+
+      panel.appendChild(el);
+    });
+
+    requestAnimationFrame(function () { panel.classList.add('in'); });
+  }
+
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { render(); });
+    ro.observe(panel);
+  } else {
+    window.addEventListener('resize', render);
+  }
+
+  showSummary();
+  render();
+  panel.addEventListener('mouseleave', showSummary);
+})();
+</script>
+</body>
+</html>

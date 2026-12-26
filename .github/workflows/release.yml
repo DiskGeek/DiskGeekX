@@ -204,3 +204,70 @@ jobs:
           cmp "$TAG/latest.json" uploaded/latest.json
           cmp "DiskGeekX-$TAG-win64.zip" "uploaded/DiskGeekX-$TAG-win64.zip"
           gh release edit "$TAG" --draft=false --latest
+
+  site-build:
+    needs: publish
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ github.ref_name }}
+          path: dist
+      - name: Check public assets against accepted candidate and generate site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download $env:GITHUB_REF_NAME -p latest.json -p DiskGeekX.exe -D public-release
+          if ($LASTEXITCODE) { throw 'Release download failed' }
+          foreach ($file in 'latest.json','DiskGeekX.exe') {
+            if ((Get-FileHash "public-release/$file").Hash -ne (Get-FileHash "dist/$env:GITHUB_REF_NAME/$file").Hash) {
+              throw "Published $file differs from accepted candidate"
+            }
+          }
+          python scripts/release_site.py public-release $env:GITHUB_REF_NAME
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: website/
+          overwrite: true
+          if-no-files-found: error
+
+  site-deploy:
+    needs: site-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: diskgeek-production-site
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: website
+          path: website
+      - run: npm install --no-save wrangler@4.59.2
+      - name: Prevent stale retries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = "$GITHUB_REF_NAME"
+      - name: Deploy static assets only
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 709b29735252b55c590d312229e9599f
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Configure the repository secret CLOUDFLARE_API_TOKEN}"
+          ./node_modules/.bin/wrangler deploy --name diskgeek --assets ./website --keep-vars --compatibility-date 2026-12-08
+      - name: Verify live release files
+        run: |
+          for attempt in {1..6}; do
+            ok=true
+            for file in contract.json scan.json scan.csv top.json top.csv llms.txt agents.txt; do
+              curl -fsSL --max-time 10 "https://diskgeek.com/$file?release=$GITHUB_RUN_ID-$attempt" | cmp - "website/$file" || ok=false
+            done
+            curl -fsSL "https://diskgeek.com/?release=$GITHUB_RUN_ID-$attempt" | grep -F "\"softwareVersion\": \"${GITHUB_REF_NAME#v}\"" || ok=false
+            if $ok; then exit 0; fi
+            sleep 10
+          done
+          exit 1

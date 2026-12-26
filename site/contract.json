@@ -1,0 +1,58 @@
+{
+  "csv": {
+    "columns": [
+      "id",
+      "parent",
+      "name",
+      "size",
+      "alloc",
+      "files",
+      "mtime",
+      "attrs",
+      "path_abs",
+      "reclaim_class"
+    ],
+    "encoding": "UTF-8 with BOM",
+    "line_ending": "CRLF",
+    "note": "name 为相对路径（根为空串）；path_abs 为绝对路径；reclaim_class 只给事实分类，不建议删除",
+    "schema": "spacelens.csv/2"
+  },
+  "exit_codes": {
+    "0": "成功（skipped > 0 时仍为 0，但要读 warnings）",
+    "1": "运行期错误（目标不存在/不是目录/权限不足/写盘失败）",
+    "2": "参数错误",
+    "3": "被取消"
+  },
+  "modes": [
+    "mft",
+    "dir",
+    "auto"
+  ],
+  "notes": [
+    "本程序为 GUI 子系统：PowerShell 的 & 调用不会等待，请用 cmd /c 或 Start-Process -Wait",
+    "CSV、Agent 报告和契约使用临时文件 + rename；仍应等待进程退出后再消费输出",
+    "本工具只读扫描；不提供任何删除/清理能力"
+  ],
+  "report_schema": "spacelens.agent-report/1",
+  "schema": "spacelens.contract/1",
+  "tool_version": "1.1.1",
+  "usage": {
+    "options": {
+      "--": "其后全部视为位置参数（支持以 - 开头的路径）",
+      "--csv <OUT.csv>": "输出旧版 8 列 CSV",
+      "--include-metafiles": "保留 NTFS 元文件（默认剔除）",
+      "--json <PATH>": "兼容旧写法：输出旧版 CliReport（字段名不同，勿与新报告混用）",
+      "--mode <mft|dir|auto>": "扫描模式，默认 auto",
+      "--out <OUT.csv>": "输出 10 列 CSV，与第 2 个位置参数等价",
+      "--print-contract <PATH>": "只写本契约，不扫描",
+      "--progress-trace <PATH>": "诊断用：进度事件 TSV",
+      "--report <PATH>": "报告 JSON 路径；默认将 --out 的扩展名替换为 .json，须与所有其他输出不同",
+      "--scan <TARGET>": "扫描目标（分区 C: 或目录），与第 1 个位置参数等价",
+      "--top <N>": "按 size 降序只输出前 N 行（用于控制调用方上下文）"
+    },
+    "positional": [
+      "<TARGET>",
+      "<OUT.csv>"
+    ]
+  }
+}

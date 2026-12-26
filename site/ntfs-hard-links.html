@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NTFS Hard Links: Disk Geek X vs. PowerShell</title>
+<meta name="description" content="We tested an 8 MiB file, a copy and an NTFS hard link. See why Disk Geek X and PowerShell both reported 16 MiB and how to check your own files.">
+<link rel="canonical" href="https://diskgeek.com/ntfs-hard-links">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/ntfs-hard-links">
+<meta property="og:title" content="NTFS Hard Links: Disk Geek X vs. PowerShell">
+<meta property="og:description" content="An 8 MiB file with two names looks like two copies in a folder total. Here’s how to tell them apart.">
+<meta property="og:image" content="https://diskgeek.com/disk-map.png">
+<meta property="og:image:alt" content="Disk Geek X showing a Windows drive as a folder tree and treemap">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header>
+  <a href="/"><img src="/favicon.ico" width="24" height="24" alt="">Disk Geek X</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>FIELD TEST 01 / WINDOWS NTFS</small>
+  <h1>Why did one 8 MiB file count as 16 MiB?</h1>
+  <p>We gave one file a second name using an NTFS hard link. Disk Geek X and PowerShell both reported 16 MiB. We got exactly the same result with two separate copies. Neither total told us which folder held two distinct files.</p>
+  <figure>
+    <figcaption>By the Disk Geek X team · 23 December 2026 · We make the software tested here.</figcaption>
+    <table>
+      <caption>Logical size by folder, in MiB</caption>
+      <thead><tr><th scope="col">Folder contents</th><th scope="col">Disk Geek X</th><th scope="col">PowerShell</th><th scope="col">Links to a.bin</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">a.bin only</th><td>8</td><td>8</td><td>1</td></tr>
+        <tr><th scope="row">a.bin + copy</th><td>16</td><td>16</td><td>1</td></tr>
+        <tr><th scope="row">a.bin + hard link</th><td>16</td><td>16</td><td>2</td></tr>
+      </tbody>
+    </table>
+    <figcaption>1 MiB = 1,048,576 bytes. <a href="/hard-link-results.csv" download>Download the three measurements (CSV)</a></figcaption>
+  </figure>
+  <details open><summary>Check the raw byte counts</summary>
+    <figure>
+      <a href="/link-check.png"><img src="/link-check.png" width="920" height="280" alt="PowerShell Out-GridView shows 16,777,216 bytes for both copy and link. Links to a.bin increases from one to two."></a>
+      <figcaption>Recheck · 24 December 2026 · PowerShell 7.6.11 Out-GridView showing the test CSV, not the Disk Geek X interface. <a href="/link-check.png">Full size ↗</a></figcaption>
+    </figure>
+  </details>
+  <section><h2>What the last column tells you</h2>
+    <p>In the copy folder, <code>b.bin</code> has its own data. In the hard-link folder, <code>a.bin</code> and <code>b.bin</code> refer to the same file. Removing one name leaves the data accessible through the other. Matching sizes or even identical contents cannot establish that relationship.</p>
+  </section>
+  <section><h2>Which tool should you use?</h2>
+    <p>For a quick sum in a flat folder, PowerShell needs no extra download. For a folder tree you want to revisit, Disk Geek X exports paths and sizes alongside a JSON scan summary. Neither method tested here counts unique file identities. To check a suspicious file, run <code>fsutil hardlink list</code> with its path. Look for a second name, possibly outside the folder you scanned.</p>
+  </section>
+  <section><h2>How we tested</h2>
+    <p>We used Disk Geek X 0.9.1 on Windows NTFS without administrator rights. Each of three new folders started with an 8 MiB zero-filled file. We ran one directory scan per folder and compared JSON <code>bytes</code> with the sum of file lengths in PowerShell 7.7.0. All three scans exited successfully with no warnings or skipped entries.</p>
+  </section>
+  <details open><summary>How can I reproduce the hard-link result?</summary>
+    <p>In a new, empty NTFS folder, run these PowerShell commands. They create a test file and a second name for it. Keep reports outside this folder.</p>
+    <pre><code>if (@(Get-ChildItem -Force).Count) { throw 'Use an empty folder' }
+[IO.File]::WriteAllBytes("$PWD/a.bin", [byte[]]::new(8MB))
+New-Item -ItemType HardLink -Path b.bin -Target "$PWD/a.bin"
+fsutil hardlink list "$PWD/a.bin"
+(Get-ChildItem -File | Measure-Object Length -Sum).Sum</code></pre>
+    <p>Use the <a href="/ai-agent-cli">CLI verification guide</a> to scan this folder with <code>--mode dir</code> and no row limit. Expect 16,777,216 bytes and two file entries. The CSV also includes the folder itself. Adding that row to the file rows would give 32 MiB, a separate double-counting mistake.</p>
+    <p>For the copy test, repeat in another empty folder with <code>Copy-Item a.bin b.bin</code> instead of the hard-link command. For the baseline, skip that command entirely.</p>
+  </details>
+  <section><h2>What we didn’t measure</h2>
+    <p>We did not delete files, measure free space, benchmark speed or test MFT mode. Directory mode repeats logical size in <code>alloc</code>. Before treating a large file as space you could recover, check its other names. See <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-hardlink">Microsoft’s hard-link reference</a>.</p>
+  </section>
+  <div class="actions"><a href="/windows-disk-analyzer">Find large folders on Windows →</a><a href="/ai-agent-cli">Verify a CSV and JSON report →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="/#specs">System requirements</a></footer>
+</body>
+</html>

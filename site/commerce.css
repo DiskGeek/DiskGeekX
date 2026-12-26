@@ -1,0 +1,40 @@
+body{overflow-wrap:anywhere}
+header,main,footer{max-width:1320px}
+nav{display:flex;gap:clamp(12px,2vw,28px);align-items:center;flex-wrap:wrap}
+nav a,footer a{text-decoration:none;color:inherit}
+nav a:hover,footer a:hover{text-decoration:underline}
+header .mark{width:25px;vertical-align:middle;color:#2b3fef;margin-right:6px}
+main{padding-block:clamp(28px,4vw,56px)}
+h1{max-width:none;margin:12px 0 36px}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+article{display:flex;flex-direction:column;padding:clamp(20px,2.4vw,36px);background:#fafbf8;border:1px solid #c9cec7}
+article h2{font-size:21px;margin:0 0 24px}
+strong{font-size:clamp(36px,4vw,54px);letter-spacing:-.05em;line-height:1.1}
+article p,.note{font-size:15px;color:#505969;margin-top:6px}
+ul{list-style:none;padding:20px 0 0;margin:24px 0;border-top:1px solid #9099a766;font-size:16px}
+li{display:flex;gap:10px;margin-bottom:8px}
+li:before{content:'✓';color:#3049dd;font-weight:bold}
+article .button{margin-top:auto;display:flex;align-items:center;justify-content:space-between;font-size:16px;gap:8px;min-height:48px}
+.featured{background:#101722;color:#fff;border-color:#101722;box-shadow:inset 0 5px #5265ff}
+.featured p{color:#c3cee0}
+.featured li:before{color:#91a1ff}
+.featured .button{background:#3449e9}
+.featured .button:hover{background:#2433bf}
+.note{margin:18px 0 36px;max-width:none}
+details{margin:0 0 8px}
+section{padding-block:30px}
+:focus-visible{outline:3px solid #d55a30;outline-offset:4px}
+@media(max-width:880px){.plans{grid-template-columns:1fr}article h2{margin-bottom:12px}ul{margin:16px 0;padding-top:16px}}
+@media(max-width:480px){header nav{width:100%}header .button{margin-left:auto}section{gap:6px}}
+@media(prefers-color-scheme:dark){
+body{background:#10151d;color:#edf1fa}
+header a:first-child,a:hover,nav a:hover,footer a:hover{color:white}
+a,small,summary,li:before,header .mark{color:#a4b3ff}
+nav a,footer a{color:inherit}
+section,main,article{border-color:#384354}
+article,details{background:#19212c}
+article p,.note{color:#c3cee0}
+.featured{background:#192444;border-color:#7288ff}
+.button{background:#e3e9ff;color:#101722}
+.featured .button{color:white}
+}
