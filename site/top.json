@@ -1,0 +1,39 @@
+{
+  "schema": "spacelens.agent-report/1",
+  "tool_version": "1.1.1",
+  "status": "ok",
+  "exit_code": 0,
+  "error": null,
+  "error_kind": null,
+  "target": "Demo",
+  "target_abs": "C:\\Lab\\Demo",
+  "mode_requested": "dir",
+  "mode_actual": "dir",
+  "fallback_reason": null,
+  "is_admin": false,
+  "elapsed_ms": 0,
+  "files": 3,
+  "dirs": 1,
+  "bytes": 12582912,
+  "alloc": 12582912,
+  "skipped": 0,
+  "csv": {
+    "schema": "spacelens.csv/2",
+    "path": "top.csv",
+    "rows": 2,
+    "bytes": 242,
+    "columns": [
+      "id",
+      "parent",
+      "name",
+      "size",
+      "alloc",
+      "files",
+      "mtime",
+      "attrs",
+      "path_abs",
+      "reclaim_class"
+    ]
+  },
+  "warnings": []
+}

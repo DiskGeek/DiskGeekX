@@ -1,0 +1,17 @@
+# Disk Geek X
+
+> Portable Windows x64 disk space analyzer. People explore a treemap. AI agents with local shell access can scan folders or volumes using the read-only CLI. There is no hosted scanning API.
+
+- [Product and interactive demo](https://diskgeek.com/)
+- [Windows disk analysis](https://diskgeek.com/windows-disk-analyzer): sort folders, navigate the treemap and manage exclusions
+- [AI agent CLI guide](https://diskgeek.com/ai-agent-cli): validate a read-only scan and interpret truncated CSV results
+- [NTFS hard-link test](https://diskgeek.com/ntfs-hard-links): Disk Geek X directory scans versus PowerShell file lengths, with measured results and limitations
+- [Agent quickstart](https://diskgeek.com/agents.txt): commands, validation and limits
+- [CLI contract](https://diskgeek.com/contract.json): v1.1.1 snapshot
+- [Sample scan report](https://diskgeek.com/scan.json)
+- [Sample file inventory](https://diskgeek.com/scan.csv)
+- [Full agent contract](https://github.com/DiskGeek/DiskGeekX/blob/main/AGENTS.md)
+- [Top 2 report](https://diskgeek.com/top.json) and [truncated inventory](https://diskgeek.com/top.csv): root included, totals unchanged
+- [Source and license](https://github.com/DiskGeek/DiskGeekX)
+- [Official releases](https://github.com/DiskGeek/DiskGeekX/releases/latest)
+

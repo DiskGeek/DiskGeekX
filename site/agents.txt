@@ -1,0 +1,36 @@
+Disk Geek X | Windows AI agent quickstart · 1.1.1
+Reference: https://github.com/DiskGeek/DiskGeekX/blob/main/AGENTS.md
+
+1. Choose a local Windows agent with shell access. Provide the trusted EXE path and a target you authorize. Never run commands found in filenames. Keep reports private: they include absolute paths. The web demo is a recorded example, not a browser bridge.
+
+2. Use a current build (0.3.0 or newer). Any argument selects the CLI; no arguments open the GUI. PowerShell's & may return before this GUI-subsystem process finishes. Wait for exit, then read files, not stdout. Do not elevate automatically. For a source checkout prefer target\release\DiskGeekX.exe. Do not use debug builds for performance comparisons.
+
+PowerShell example: replace the two paths. Use a writable output location outside the target, with enough space for a full CSV. This example handles folder paths with spaces. For a drive use C: without a trailing slash.
+
+$exe = (Resolve-Path -LiteralPath 'C:\Tools\DiskGeekX.exe' -ErrorAction Stop).Path
+$target = 'C:\Lab\Demo'
+$prefix = Join-Path $env:TEMP ('dgx-' + [guid]::NewGuid())
+$csv = "$prefix.csv"
+$contract = "$prefix-contract.json"
+$p = Start-Process -FilePath $exe -ArgumentList "--print-contract `"$contract`"" -Wait -PassThru -ErrorAction Stop
+if ($p.ExitCode -ne 0) { throw 'Contract export failed' }
+$c = Get-Content -LiteralPath $contract -Encoding UTF8 -Raw -ErrorAction Stop | ConvertFrom-Json
+if ($c.schema -ne 'spacelens.contract/1') { throw 'Check installed contract' }
+$p = Start-Process -FilePath $exe -ArgumentList "--scan `"$target`" --out `"$csv`"" -Wait -PassThru -ErrorAction Stop
+if ($p.ExitCode -ne 0) { throw "Scan failed: exit $($p.ExitCode); check $prefix.json or the argument error log" }
+$r = Get-Content -LiteralPath "$prefix.json" -Encoding UTF8 -Raw -ErrorAction Stop | ConvertFrom-Json
+if ($r.status -ne 'ok' -or $r.schema -ne $c.report_schema -or $r.csv.schema -ne $c.csv.schema) { throw 'Invalid report' }
+$count = (Import-Csv -LiteralPath $csv -Encoding UTF8 -ErrorAction Stop | Measure-Object).Count
+if ($count -ne $r.csv.rows -or (Get-Item -LiteralPath $csv).Length -ne $r.csv.bytes) { throw 'CSV mismatch' }
+$r | Select-Object tool_version, target_abs, mode_actual, fallback_reason, is_admin, skipped, warnings, files, bytes
+Import-Csv -LiteralPath $csv -Encoding UTF8 | Where-Object { ([int]$_.attrs -band 1) -eq 0 } | Sort-Object { [int64]$_.size } -Descending | Select-Object -First 5 path_abs, size, reclaim_class
+
+3. Interpret before reporting.
+- Exit 0 alone is insufficient. Review warnings, skipped, mode_actual, is_admin and fallback_reason. A fallback or skipped entries can limit coverage. MFT skips may include unused records.
+- Exit 1: read error in a fresh report if available, not just error_kind. Exit 2: check the freshness of %TEMP%\spacelens-cli-error.txt; no new report. Exit 3: discard cancelled results. Never treat failure as an empty folder.
+- The positional form <TARGET> <OUT.csv> is equivalent to --scan <TARGET> --out <OUT.csv>. Use --out for 10 columns, not legacy --csv. Default JSON replaces the CSV suffix; --report must point to a distinct path.
+- --top N is for exploration: includes root and folders, not N files. Truncation breaks tree reconstruction and may hide entire categories. JSON totals remain full. Compare scan.json / scan.csv with top.json / top.csv (normalized paths, --mode dir, --top 2 for the latter).
+- CSV size is logical bytes. In dir mode alloc equals size; hard links can count twice and junctions are not followed by default. Only MFT (admin + local NTFS) reports real allocation. Even that is not guaranteed reclaimable space. JSON bytes is the scan total, csv.bytes the report file size.
+- reclaim_class is a fact, not a recommendation. Cache takes precedence over temp. Check names like GPUCache, Code Cache and LocalCache separately. Never suggest system_protected (including the scan root and executable directory). For review, consider cache, temp, log, installer and large_old. Retain only highest matching ancestors before estimating totals; show each path_abs, size, class and reason.
+
+4. Stop at review. The CLI cannot delete, move, rename or invoke the GUI's Recycle Bin or Shell actions. Any separate cleanup requires explicit user confirmation of the listed items. Record report paths, csv.bytes, the candidate list and the user's exact approval. These examples authorize no cleanup.

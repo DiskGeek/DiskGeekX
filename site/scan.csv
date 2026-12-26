@@ -1,0 +1,6 @@
+﻿id,parent,name,size,alloc,files,mtime,attrs,path_abs,reclaim_class
+11813663404576767154,,,12582912,12582912,3,1798253761,1,C:\Lab\Demo,system_protected
+11524303304287718694,0,build.log,1048576,1048576,1,1798253761,0,C:\Lab\Demo\build.log,log
+12682265673456754440,0,cache,8388608,8388608,1,1798253761,1,C:\Lab\Demo\cache,cache
+11996065142760799435,2,cache\data.bin,8388608,8388608,1,1798253761,0,C:\Lab\Demo\cache\data.bin,cache
+9629944512851667291,0,photo.jpg,3145728,3145728,1,1798253761,0,C:\Lab\Demo\photo.jpg,unknown

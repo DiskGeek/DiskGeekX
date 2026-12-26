@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How to find large files and folders on Windows | Disk Geek X</title>
+<meta name="description" content="Scan a Windows drive or folder, sort files by size and explore a treemap. Learn what takes up space without deleting anything.">
+<link rel="canonical" href="https://diskgeek.com/windows-disk-analyzer">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/windows-disk-analyzer">
+<meta property="og:title" content="How to find large files and folders on Windows | Disk Geek X">
+<meta property="og:description" content="Scan a Windows drive or folder, sort files by size and explore a treemap. Learn what takes up space without deleting anything.">
+<meta property="og:image" content="https://diskgeek.com/disk-map.png">
+<meta property="og:image:alt" content="Disk Geek X showing the Users folder and a treemap of the C: drive">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<header>
+  <a href="/"><img src="/favicon.ico" width="24" height="24" alt="">Disk Geek X</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>GUIDE 01 / WINDOWS X64</small>
+  <h1>What’s taking up space on your Windows drive?</h1>
+  <p>To find large files on Windows, open <code>DiskGeekX.exe</code>, select a drive or folder and sort the results by size. If your C: drive is full, start with the whole drive. If you’re checking a recent download, scan just Downloads.</p>
+  <figure>
+    <a href="/disk-map.png"><img src="/disk-map.png" width="1232" height="718" alt="Disk Geek X showing the expanded Users folder beside a color treemap of the C: drive"></a>
+    <figcaption>Sample scan · The Users folder is expanded. <a href="/disk-map.png">View full size ↗</a></figcaption>
+  </figure>
+  <section><h2>01 / Sort by size</h2><p>Click the size column until the largest items appear first. Expand a folder to see which files contribute to its total. Don’t add the folder size to the sizes of its contents: that counts the same data twice.</p></section>
+  <section><h2>02 / Explore the map</h2><p>Each rectangle represents an item. Click a large tile to select it, then double-click to explore it. Use the breadcrumb to return to the parent folder and compare its other children.</p></section>
+  <section><h2>03 / Narrow the view</h2><p>Right-click an item and choose <strong>Exclude for this session</strong> to hide it until you quit. <strong>Always exclude</strong> saves a rule. To undo it, open Settings → Exclusions, press the minus button and rescan. Excluding an item does not free space.</p></section>
+  <details><summary>Why does scan speed vary?</summary><p>An administrator can use the fast MFT scan on a local NTFS volume. A subfolder or non-NTFS drive uses directory enumeration. Check the status bar for the scan mode and any fallback.</p></details>
+  <details><summary>Why might removing an 8 MiB file free no space?</summary>
+    <p><a href="/ntfs-hard-links">See our NTFS test with Disk Geek X and PowerShell</a> for a side-by-side comparison of a copy and a hard link.</p>
+    <p>Two names can point to the same file through hard links. A directory scan can count both names, showing 16 MiB for one 8 MiB file. As long as another hard link remains, removing one name won’t free the file’s data.</p>
+    <p>In a <a href="/ai-agent-cli">CSV report</a>, <code>size</code> is the logical file size. An MFT scan reports allocated space in <code>alloc</code>. A directory scan copies <code>size</code> into that field instead. Neither number guarantees how much space you can recover.</p>
+  </details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest">Release notes &amp; ZIP ↗</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/ai-agent-cli">Run a read-only agent scan →</a><a href="/#specs">System requirements</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:diskgeekx@gmail.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>
