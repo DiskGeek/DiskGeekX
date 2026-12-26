@@ -6,6 +6,10 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
+      site_run:
+        description: Website only - successful release run ID (leave blank for rehearsal)
+        type: string
+        required: false
       release_tag:
         description: Existing Cargo version tag used for a no-publish rehearsal
         required: true
@@ -25,7 +29,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository == 'DiskGeek/DiskGeekX' && (github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.dry_run))
+    if: github.repository == 'DiskGeek/DiskGeekX' && (github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.dry_run && !inputs.site_run))
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -207,28 +211,48 @@ jobs:
 
   site-build:
     needs: publish
+    if: >-
+      !cancelled() && github.repository == 'DiskGeek/DiskGeekX' &&
+      (needs.publish.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.site_run && !inputs.dry_run))
+    permissions:
+      actions: read
+      contents: read
+    env:
+      TAG: ${{ inputs.release_tag || github.ref_name }}
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Validate original release run
+        if: inputs.site_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.site_run }}
+        run: |
+          if ($env:SOURCE_RUN -notmatch '^\d+$' -or $env:TAG -notmatch '^v\d+\.\d\.\d$') { throw 'Invalid inputs' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:SOURCE_RUN" | ConvertFrom-Json
+          if ($run.path -ne '.github/workflows/release.yml' -or $run.event -ne 'push' -or $run.head_branch -ne $env:TAG -or $run.conclusion -ne 'success') { throw 'Invalid release run' }
       - uses: actions/download-artifact@v4
         with:
-          name: release-${{ github.ref_name }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.site_run || github.run_id }}
+          name: release-${{ env.TAG }}
           path: dist
       - name: Check public assets against accepted candidate and generate site
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download $env:GITHUB_REF_NAME -p latest.json -p DiskGeekX.exe -D public-release
+          gh release download $env:TAG -p latest.json -p DiskGeekX.exe -D public-release
           if ($LASTEXITCODE) { throw 'Release download failed' }
           foreach ($file in 'latest.json','DiskGeekX.exe') {
-            if ((Get-FileHash "public-release/$file").Hash -ne (Get-FileHash "dist/$env:GITHUB_REF_NAME/$file").Hash) {
+            if ((Get-FileHash "public-release/$file").Hash -ne (Get-FileHash "dist/$env:TAG/$file").Hash) {
               throw "Published $file differs from accepted candidate"
             }
           }
-          python scripts/release_site.py public-release $env:GITHUB_REF_NAME
+          python scripts/release_site.py public-release $env:TAG
       - uses: actions/upload-artifact@v4
         with:
           name: website
@@ -238,6 +262,8 @@ jobs:
 
   site-deploy:
     needs: site-build
+    env:
+      TAG: ${{ inputs.release_tag || github.ref_name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency: diskgeek-production-site
@@ -251,7 +277,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = "$GITHUB_REF_NAME"
+          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name)" = "$TAG"
       - name: Deploy static assets only
         env:
           CLOUDFLARE_ACCOUNT_ID: 709b29735252b55c590d312229e9599f
@@ -266,7 +292,7 @@ jobs:
             for file in contract.json scan.json scan.csv top.json top.csv llms.txt agents.txt; do
               curl -fsSL --max-time 10 "https://diskgeek.com/$file?release=$GITHUB_RUN_ID-$attempt" | cmp - "website/$file" || ok=false
             done
-            curl -fsSL "https://diskgeek.com/?release=$GITHUB_RUN_ID-$attempt" | grep -F "\"softwareVersion\": \"${GITHUB_REF_NAME#v}\"" || ok=false
+            curl -fsSL "https://diskgeek.com/?release=$GITHUB_RUN_ID-$attempt" | grep -F "\"softwareVersion\": \"${TAG#v}\"" || ok=false
             if $ok; then exit 0; fi
             sleep 10
           done
