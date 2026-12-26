@@ -15,3 +15,6 @@
 # Portable runtime settings
 /DiskGeekX.portable
 /settings.json
+
+# Local agent instructions
+/AGENTS.md
