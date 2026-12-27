@@ -35,3 +35,5 @@
 原运行的官网产物缺少线上已有的定价和结账资源，不应直接重试旧部署。49cec0d 同步线上静态文件并允许从已通过构建、Win10 验收及发布的标签运行单独重建官网。未移动标签或重发软件。
 
 用上表已校验的公开 EXE 和清单重新生成官网，Cloudflare 部署版本为 `4c0aa3b9-b001-44f6-be71-a44dc6193411`。仅 8 个版本相关文件更新，线上 34 个文件逐字节比对一致，首页 softwareVersion 为 1.1.2。此次为本机授权部署，不作为 Actions 自动部署通过的证据。
+
+配置专用部署令牌后，从 main（e592250）触发 [Actions 官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52071943400)，复用原运行 52068649845 的已验收产物。site-build、site-deploy 和线上校验均通过，Cloudflare 版本为 `ba2a322b-3500-4c29-9483-02c8cd730659`。重新下载本次 website 产物，与官网 34 个文件逐字节比对一致，首页及 GitHub Latest 均为 1.1.2。未重新触发软件构建、Win10 验收或发布。
