@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       site_run:
-        description: Website only - successful release run ID (leave blank for rehearsal)
+        description: Website only - run ID with successful publish (leave blank for rehearsal)
         type: string
         required: false
       release_tag:
-        description: Existing Cargo version tag used for a no-publish rehearsal
+        description: Version tag for website redeploy or no-publish rehearsal
         required: true
         type: string
       dry_run:
@@ -285,7 +285,18 @@ jobs:
         run: |
           if ($env:SOURCE_RUN -notmatch '^\d+$' -or $env:TAG -notmatch '^v\d+\.\d\.\d$') { throw 'Invalid inputs' }
           $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:SOURCE_RUN" | ConvertFrom-Json
-          if ($run.path -ne '.github/workflows/release.yml' -or $run.event -ne 'push' -or $run.head_branch -ne $env:TAG -or $run.conclusion -ne 'success') { throw 'Invalid release run' }
+          if ($run.path -ne '.github/workflows/release.yml' -or $run.event -ne 'push' -or
+              $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY -or $run.head_branch -cne $env:TAG -or
+              $run.conclusion -notin 'success','failure') { throw 'Invalid release run' }
+          $sha = gh api "repos/$env:GITHUB_REPOSITORY/commits/$env:TAG" --jq .sha
+          if ($LASTEXITCODE -or $sha -ne $run.head_sha) { throw 'Release tag does not match source run' }
+          # A failed website must not invalidate an already published, accepted binary.
+          $jobs = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:SOURCE_RUN/jobs?filter=latest&per_page=100" | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'Cannot verify release jobs' }
+          foreach ($name in 'build','windows-10-acceptance','publish') {
+            $job = @($jobs.jobs | Where-Object name -eq $name)
+            if ($job.Count -ne 1 -or $job[0].conclusion -ne 'success') { throw "Unverified release job: $name" }
+          }
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
@@ -341,7 +352,7 @@ jobs:
         run: |
           for attempt in {1..6}; do
             ok=true
-            for file in contract.json scan.json scan.csv top.json top.csv llms.txt agents.txt; do
+            for file in contract.json scan.json scan.csv top.json top.csv llms.txt agents.txt pricing.js checkout.js checkout.css; do
               curl -fsSL --max-time 10 "https://diskgeek.com/$file?release=$GITHUB_RUN_ID-$attempt" | cmp - "website/$file" || ok=false
             done
             curl -fsSL "https://diskgeek.com/?release=$GITHUB_RUN_ID-$attempt" | grep -F "\"softwareVersion\": \"${TAG#v}\"" || ok=false

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disk Geek X Business · Checkout</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="checkout.css">
+<script defer src="checkout.js"></script>
+<body>
+
+<main>
+<header>
+<a href="/" class="brand">
+<svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <circle cx="12" cy="12" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/>
+        <path d="M12 12 L12 2 A10 10 0 0 1 21.5 15 Z" fill="currentColor"/>
+      </svg>Disk Geek</a>
+<nav>
+<a href="/pricing">Pricing</a>
+<a href="/privacy">Privacy</a>
+</nav>
+</header>
+<noscript>Please enable JavaScript to check out or email support@diskgeek.com.</noscript>
+<section id="buy" hidden>
+<h1>Business license</h1>
+<p>One-time purchase for your organization. No subscription or online activation.</p>
+<form id="order" class="grid" autocomplete="off">
+<div>
+<label class="field">Company or organization<input id="org" required maxlength="114" autocomplete="organization" pattern=".*\S.*">
+<span class="hint">Use the exact name for your PDF certificate.</span>
+</label>
+<label class="field">Work email<input id="email" type="email" required maxlength="254" autocomplete="email">
+<span class="hint">We’ll send your certificate to this address.</span>
+</label>
+<div class="row">
+<div>
+<label for="qty">
+<b>Number of PCs</b>
+</label>
+<small class="hint">1–1,000 · Include virtual machines</small>
+</div>
+<div class="step">
+<button type="button" id="minus" aria-label="Remove a PC">−</button>
+<input id="qty" type="number" min="1" max="1000" value="1" required>
+<button type="button" id="plus" aria-label="Add a PC">+</button>
+</div>
+</div>
+<div class="agree">
+<input id="accept" type="checkbox" required aria-labelledby="terms">
+<div id="terms">
+<label for="accept">I am authorized to act for the named licensee. I agree to the </label>
+<button type="button" class="link" data-doc="license">Disk Geek X Business License Agreement</button> (DGX-BIZ-1.0) and have reviewed the <button type="button" class="link" data-doc="refund">refund policy</button>, including the effect of a full refund.</div>
+</div>
+<div id="error" class="error" role="alert">
+</div>
+</div>
+<aside class="summary">
+<div class="art" aria-label="Disk Geek X product icon and storage map illustration">
+<img src="diskgeekx.png" alt="Disk Geek X app icon">
+<div class="tile-grid" aria-hidden="true">
+<i>
+</i>
+<i>
+</i>
+<i>
+</i>
+<i>
+</i>
+<i>
+</i>
+<i>
+</i>
+</div>
+</div>
+<div class="pad">
+<h2>Disk Geek X Business</h2>
+<p>Windows x64 · Perpetual 1.x license</p>
+<p>Internal GUI &amp; CLI use · 1.x updates included</p>
+<div class="price">
+<span id="calc">
+</span>
+<span>USD</span>
+</div>
+<div class="row" style="margin:5px 0">
+<b>Subtotal</b>
+<strong style="font-size:26px" aria-live="polite" id="amount">
+</strong>
+</div>
+<small>Taxes and final total shown at checkout.</small>
+<button id="pay" disabled class="primary">Continue to Creem <span aria-hidden="true">→</span>
+</button>
+<small class="center">Payment and receipt handled by Creem</small>
+</div>
+</aside>
+</form>
+</section>
+<template id="mail-icon">
+<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7">
+  <rect x="2" y="5" width="20" height="14" rx="2"/>
+  <path d="m3 6 9 7 9-7"/>
+</svg>
+</template>
+<section id="result" class="result" hidden aria-live="polite">
+</section>
+<footer>
+<span>Disk Geek · Licensing support</span>
+<a href="mailto:support@diskgeek.com">support@diskgeek.com</a>
+</footer>
+</main>
+<dialog id="doc">
+<header>
+<b id="heading">
+</b>
+<button id="close">Close ×</button>
+</header>
+<div class="pad" id="license">
+<a href="/Business-1.0.md" download>Save agreement</a>
+<h3>Disk Geek X Business License Agreement</h3>
+<h3>1. Parties and purchase</h3>
+<p>The Licensor is the individual who owns the rights to the software and operates under the brand Disk Geek at diskgeek.com. The Licensor grants this license to the organization or sole proprietor named at checkout (Licensee). The purchaser confirms authority to bind that Licensee. Creem acts as reseller and merchant of record for the purchase, including payment, tax and invoicing. Creem&#39;s buyer terms govern the sale. This agreement governs use of the software.</p>
+<h3>2. Acceptance and start date</h3>
+<p>Before paying, review and save this agreement (DGX-BIZ-1.0), the seller&#39;s terms, the refund policy and the order details. Select the acceptance checkbox to agree for the Licensee. The license starts when both acceptance and successful payment are recorded. No separate handwritten signatures are required for this standard license. A quote, download, test transaction or sample certificate grants no commercial rights.</p>
+<h3>3. What the license covers</h3>
+<p>For a one-time fee of USD 49 per PC, plus any applicable tax shown at checkout, the Licensee receives a nonexclusive, nontransferable, perpetual license to use Disk Geek X 1.x for its own internal operations on the paid number of Windows x64 PCs. Employees and contractors acting solely for the Licensee may use the GUI and CLI, including in internal scripts. No subscription or online activation is required. Section 8 governs when rights end.</p>
+<h3>4. Counting and replacing devices</h3>
+<p>One physical PC or virtual machine on which the software is installed or run counts as one device, including portable and automated use. Multiple users of the same device count once. Count devices running the software, not disks scanned. Remove the old copy and stop using it before moving its seat to a replacement. An inaccessible retired device must stay out of use. Backup copies may be kept for recovery only.</p>
+<h3>5. Limits and ownership</h3>
+<p>This grant excludes use by affiliates for their own operations, paid client services using the software, sublicensing, resale, redistribution, bundling and product integration. Contact support for separate written terms. The Licensor retains all rights not granted. Preserve copyright notices. Separate open-source component licenses and rights under the PolyForm Noncommercial License 1.0.0 remain unaffected.</p>
+<h3>Delivery, refunds and support</h3>
+<h3>6. Proof of license and updates</h3>
+<p>A PDF certificate is sent to the order email. Keep the certificate, order receipt and accepted terms. The certificate records the license and cannot expand it. For missing delivery, corrections or replacement, contact support with the order reference. Published 1.x updates are included. Future major versions, custom development, guaranteed response times and a commitment to release updates are excluded.</p>
+<h3>7. Refunds and payment disputes</h3>
+<p>Request a review from the purchase email via support@diskgeek.com or Creem&#39;s order support. Include the order reference and reason, never card details. Report duplicate charges, missing delivery or defects promptly. Eligibility and timing follow the refund terms disclosed before payment, Creem&#39;s applicable buyer terms and mandatory law. A dispute may pause further delivery during review. A dispute alone does not terminate this license.</p>
+<h3>8. When rights end</h3>
+<p>A confirmed full refund or final full payment reversal ends this order&#39;s rights. A partial refund changes device count only as specified in a written adjustment. The Licensor may terminate for a material breach left uncured for 30 days after written notice. When rights end or decrease, stop the affected use and remove excess copies. Retaining a PDF for accounting does not preserve revoked rights. An offline copy cannot be disabled remotely.</p>
+<h3>9. Safe use and responsibility</h3>
+<p>Back up important data and review selections before deleting files. Scan results may omit inaccessible files or differ from recoverable space. To the extent permitted by law, the software is supplied as is without a guarantee of uninterrupted or error-free operation or a particular recovery result. Nothing excludes mandatory remedies or liability that cannot lawfully be limited, including for intentional misconduct or gross negligence.</p>
+<h3>10. Records and resolving issues</h3>
+<p>Use support@diskgeek.com for license questions and corrections. The parties will try to resolve issues directly without limiting access to a competent court. The accepted version governs that order. A separately signed agreement controls only within its stated scope. This agreement and the license certificate are issued in English. Mandatory law prevails.</p>
+</div>
+<div class="pad" id="refund">
+<a href="/refund" target="_blank" rel="noopener">View refund policy</a>
+<p>Before paying, review the order total, license scope and refund terms shown at checkout. For a duplicate charge, missing certificate, product defect or other concern, contact support@diskgeek.com from the purchase email or use Creem order support. Include the order reference and a short description. Never send payment credentials. Eligibility and timing follow the terms disclosed before payment, Creem&#39;s applicable buyer terms and mandatory law. A confirmed full refund ends the license. Partial refunds change device counts only as confirmed in writing. Separate signed terms govern custom orders, subject to mandatory law.</p>
+</div>
+</dialog>
+</body></html>
