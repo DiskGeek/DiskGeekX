@@ -79,6 +79,20 @@ if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
 - 构建与验收任务只有仓库读取权限。GitHub 托管 Windows 构建静态 CRT 的 MSVC Release，执行 A1/A3，核对 ZIP、更新清单及 EXE。专用 Win10 x64 标准用户运行 A2，检查主窗口和正常退出，并复核哈希。候选产物和验收证据分别留在 Actions 的 release-* 与 win10-evidence-* 中。
 - 只有正式标签且前两项成功，发布任务才取得写权限，下载同一候选，创建草稿，回读并逐字节比对三个资产，最后公开为 Latest。失败须检查日志及可能残留的草稿，不手工绕过验收。
 
+### 官网自动部署宪法
+
+正式发布（含热修复）和官网单独更新一律使用 [GitHub Actions 发布工作流](../.github/workflows/release.yml)。禁止直接上传本地目录、手工覆盖生产环境或跳过校验。软件已公开与官网已同步分开记录。
+
+1. **部署前**：确认目标提交的 `site/` 包含线上仍需保留的资源，尤其是定价、结账页面和脚本。部署令牌只存入 Actions Secret `CLOUDFLARE_API_TOKEN`，仅授予目标账户 Workers Scripts 编辑权限，不写入仓库或日志。
+2. **自动构建**：正式标签的 `publish` 成功后，跟踪 `site-build`。工作流将公开的 EXE、`latest.json` 与同版已验收产物核对 SHA-256，再用 [release_site.py](../scripts/release_site.py) 生成 `website` 产物。演练不部署。
+3. **生产部署**：`site-deploy` 只使用本次 `website` 产物，确认 GitHub Latest 仍为目标标签后，串行部署至 Cloudflare 的 `diskgeek` Worker。只更新静态资源，保留现有变量，不改动商务 API。
+4. **上线验收**：等待两个任务成功，核对 diskgeek.com 首页的 `softwareVersion` 与 Latest 一致。另下载本次 `website`，绕过缓存逐文件比对线上内容，覆盖契约、示例、定价和结账资源。文件数以本次产物为准。把运行链接、提交、Cloudflare 版本 ID、实际比对结果和失败记录写入单版记录。缺证据不得报告官网同步成功。
+5. **官网单独更新或恢复**：修复提交先合入 `main`。使用当前 Latest 对应的原始标签推送运行 ID，不能填官网重跑 ID。原运行整体可因官网失败，但标签提交必须一致，且 `build`、`windows-10-acceptance`、`publish` 必须均成功。执行下列命令后重复上线验收。若产物过期、版本过时或校验失败，停止并报告，不复用过时网站包、不移动标签、不重发软件。
+
+```sh
+gh workflow run release.yml -R DiskGeek/DiskGeekX --ref main -f site_run=原始运行ID -f release_tag=vX.Y.Z -f dry_run=false
+```
+
 ### Win10 Runner 运行条件
 
 使用隔离差分盘，专供本仓库，不跑 PR 或不受信任代码，不安装开发工具链或另补运行库。使用专用非管理员账号，以 Windows 受保护的自动登录凭据恢复桌面；密码不得写入明文注册表值、任务参数、日志或仓库。限制虚拟机管理权限和控制台访问。
