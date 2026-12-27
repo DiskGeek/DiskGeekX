@@ -112,6 +112,32 @@ jobs:
             dist/DiskGeekX-${{ inputs.release_tag || github.ref_name }}-win64.zip
           if-no-files-found: error
 
+      - uses: actions/checkout@v4
+        if: inputs.dry_run && inputs.release_tag == 'v1.1.2'
+        with:
+          ref: 41bdcc48b77be6ad85450175b25b68a8b073b505
+          path: baseline
+          persist-credentials: false
+      - name: Build isolated update dialog comparisons
+        if: inputs.dry_run && inputs.release_tag == 'v1.1.2'
+        run: |
+          $env:RUSTFLAGS = '-C target-feature=+crt-static'
+          $env:CARGO_TARGET_DIR = "$env:GITHUB_WORKSPACE/target"
+          New-Item -ItemType Directory previews,baseline/examples -Force
+          Copy-Item examples/update_dialog.rs baseline/examples/
+          foreach ($root in '.', 'baseline') {
+            cargo build --release --locked --target x86_64-pc-windows-msvc --manifest-path "$root/Cargo.toml" --example update_dialog
+            if ($LASTEXITCODE) { throw 'Preview build failed' }
+            $name = if ($root -eq '.') { 'after' } else { 'before' }
+            Copy-Item target/x86_64-pc-windows-msvc/release/examples/update_dialog.exe "previews/$name.exe"
+          }
+          Copy-Item (Get-ChildItem target/x86_64-pc-windows-msvc/release/deps/spacelens-*.exe | Where-Object { (& $_.FullName --list) -match 'update_theme_matrix' } | Select-Object -First 1).FullName previews/matrix.exe
+      - uses: actions/upload-artifact@v4
+        if: inputs.dry_run && inputs.release_tag == 'v1.1.2'
+        with:
+          name: dialog-previews
+          path: previews/
+
   windows-10-acceptance:
     needs: build
     timeout-minutes: 15
@@ -172,6 +198,31 @@ jobs:
           if ($after -ne $before) { throw 'Candidate changed during smoke test.' }
           @{ os=$os.Caption; build=$os.BuildNumber; architecture=$os.OSArchitecture; user=$identity.Name; session=$session; signature=(Get-AuthenticodeSignature $exe).Status.ToString(); sha256=$after; guiExitCode=$p.ExitCode; result='passed' } |
             ConvertTo-Json | Set-Content evidence/win10-acceptance.json -Encoding UTF8
+      - uses: actions/download-artifact@v4
+        if: inputs.dry_run && inputs.release_tag == 'v1.1.2'
+        with:
+          name: dialog-previews
+          path: previews
+      - name: Run dialog regression tests and capture before and after
+        if: inputs.dry_run && inputs.release_tag == 'v1.1.2'
+        shell: powershell -ExecutionPolicy Bypass -File {0}
+        run: |
+          ./previews/matrix.exe --exact ui::update::tests::update_theme_matrix --ignored --test-threads=1 | Tee-Object evidence/dialog-tests.log
+          if ($LASTEXITCODE -or !(Select-String -Path evidence/dialog-tests.log -Pattern '1 passed')) { throw 'Dialog regression failed' }
+          foreach ($name in 'before','after') {
+            foreach ($mode in 'standard','narrow') {
+              $p = Start-Process "./previews/$name.exe" -ArgumentList $mode -PassThru
+              $null = $p.Handle
+              try {
+                Start-Sleep -Seconds 6
+                $p.Refresh()
+                powershell -NoProfile -ExecutionPolicy Bypass -Command "& ./scripts/save-release-window.ps1 -Process (Get-Process -Id $($p.Id)) -OutFile 'evidence/$name-$mode.png'"
+                if ($LASTEXITCODE -or !$p.CloseMainWindow() -or !$p.WaitForExit(15000) -or $p.ExitCode) { throw 'Preview failed' }
+              } finally {
+                if (!$p.HasExited) { $p.Kill() }
+              }
+            }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
