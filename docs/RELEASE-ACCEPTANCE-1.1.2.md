@@ -8,8 +8,8 @@
 
 | 项目 | 证据 | 状态 |
 |---|---|---|
-| A1、A3 | 正式构建、更新链路和打包 | 待验收 |
-| A2、M1-W10 | 标准用户候选包冒烟、首页和正常退出 | 待验收 |
+| A1、A3 | Release 测试共 502 项通过，0 失败，8 项默认跳过。主题测试已在演练中单独执行。更新链路、构建和打包通过，详见 tests.log 和 build.log。 | 通过 |
+| A2、M1-W10 | Windows 10 Pro x64 19045 标准用户会话 1，summary.json 冒烟通过，home.png 首页正常，win10-acceptance.json 记录退出码 0、NotSigned，前后 EXE 哈希一致。 | 通过 |
 | R1、R3 | Win10 19045 标准用户会话 1，复验 win10-evidence-main 的 dialog-tests.log 通过。对照 before/after-standard.png 和 before/after-narrow.png，中文浅色和英文深色（125%）均清晰，长说明独立滚动，窄窗口操作换行且可点击。 | 通过 |
 | R2 | 未改扫描、解析、内存或结果渲染 | 不适用 |
 | M1-W11、M2 至 M6 | 下版复核。未改更新下载、替换与回滚机制 | 顺延 |
@@ -20,4 +20,12 @@
 
 ## 放行
 
-待正式工作流和公开资产复核。
+[正式工作流](https://github.com/DiskGeek/DiskGeekX/actions/runs/52068649845) 对应提交 6f9ac0d798f2191afd0a75bb8f548d40ed8190eb。2026-12-27 已公开为 GitHub Latest v1.1.2。已复下载公开更新清单、清单指向的 EXE 和 ZIP，核对版本、大小和 SHA-256。ZIP 内 EXE 与通过 Win10 验收的候选一致。相对 v1.1.1 的 9,889,792 字节增加 17,408 字节。
+
+| 文件 | 字节数 | SHA-256 |
+|---|---:|---|
+| DiskGeekX.exe | 9907200 | 60a267cf41199bf8148ee2488671229629e5abe1da0ba2389bdd43e0b3f09ae0 |
+| DiskGeekX-v1.1.2-win64.zip | 4285540 | 137adf2cc308fb02164582d3a87bb3f8e6c4a0dae94cf8c67fc7ac6d0b476907 |
+| latest.json | 932 | 3cfdd515f9ddb10f5e6e3394bcd7a09d03a57ad7240939d120347159eae23d85 |
+
+官网构建成功，部署因未配置 CLOUDFLARE_API_TOKEN 失败，工作流整体标记失败。GitHub Release 已公开。配置后仅重试失败的官网部署任务，不重发标签。
