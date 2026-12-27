@@ -11,6 +11,7 @@ use std::sync::Arc;
 struct Preview(SpaceLensApp);
 impl eframe::App for Preview {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        theme::apply(ctx);
         egui::CentralPanel::default().show(ctx, |_| {});
         update::dialog(&mut self.0, ctx);
     }
@@ -43,7 +44,6 @@ fn main() -> eframe::Result<()> {
                 theme::Theme::Light
             });
             theme::install(&cc.egui_ctx);
-            theme::apply(&cc.egui_ctx);
             if narrow {
                 cc.egui_ctx.set_zoom_factor(1.25);
             }
