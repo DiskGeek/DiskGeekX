@@ -28,4 +28,10 @@
 | DiskGeekX-v1.1.2-win64.zip | 4285540 | 137adf2cc308fb02164582d3a87bb3f8e6c4a0dae94cf8c67fc7ac6d0b476907 |
 | latest.json | 932 | 3cfdd515f9ddb10f5e6e3394bcd7a09d03a57ad7240939d120347159eae23d85 |
 
-官网构建成功，部署因未配置 CLOUDFLARE_API_TOKEN 失败，工作流整体标记失败。GitHub Release 已公开。配置后仅重试失败的官网部署任务，不重发标签。
+官网构建成功，部署因未配置 CLOUDFLARE_API_TOKEN 失败，工作流整体标记失败。GitHub Release 已公开。
+
+### 官网恢复（2026-12-27）
+
+原运行的官网产物缺少线上已有的定价和结账资源，不应直接重试旧部署。49cec0d 同步线上静态文件并允许从已通过构建、Win10 验收及发布的标签运行单独重建官网。未移动标签或重发软件。
+
+用上表已校验的公开 EXE 和清单重新生成官网，Cloudflare 部署版本为 `4c0aa3b9-b001-44f6-be71-a44dc6193411`。仅 8 个版本相关文件更新，线上 34 个文件逐字节比对一致，首页 softwareVersion 为 1.1.2。此次为本机授权部署，不作为 Actions 自动部署通过的证据。
