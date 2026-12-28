@@ -19,7 +19,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def build(release, tag, output):
+def build(release, tag, output, dist=Path("dist")):
     exe = release.resolve() / "DiskGeekX.exe"
     manifest = read(release / "latest.json")
     asset = manifest["asset"]
@@ -70,7 +70,14 @@ def build(release, tag, output):
             meta["bytes"] = path.stat().st_size
             path.with_suffix(".json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
 
+        archive = dist / f"DiskGeekX-{tag}-win64.zip"
+        candidate = read(archive.parent / tag / "candidate.json")
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        require(digest == candidate["zipSha256"].lower(), "ZIP hash mismatch")
         shutil.copytree(source, output)
+        metadata = {"tag": tag, "exe": {"size": asset["size"], "sha256": asset["sha256"]},
+                    "zip": {"size": archive.stat().st_size, "sha256": digest}}
+        (output / "downloads.json").write_text(json.dumps(metadata), encoding="utf8")
         for page in output.glob("*.html"):
             if page.name == "404.html":
                 continue
@@ -98,4 +105,5 @@ def build(release, tag, output):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3] if len(sys.argv) > 3 else "website"))
+    build(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3] if len(sys.argv) > 3 else "website"),
+          Path(sys.argv[4]) if len(sys.argv) > 4 else Path("dist"))

@@ -32,8 +32,9 @@
     const link = event.target.closest('a[href]');
     if (!link) return;
     if (link.hostname === 'github.com') {
-      count(link.pathname.endsWith('/DiskGeekX.exe') ? 'download' : 'github');
+      count(/\/(DiskGeekX\.exe|DiskGeekX-v[\d.]+-win64\.zip)$/.test(link.pathname) ? 'download' : 'github');
     } else if (link.protocol === 'mailto:') {
+      if (link.closest('.dgx-modal')) return;
       const subject = new URL(link.href).searchParams.get('subject') || '';
       if (/evaluation|trial/i.test(subject)) count('trial');
       else if (/quote|license|commercial/i.test(subject)) count('quote');

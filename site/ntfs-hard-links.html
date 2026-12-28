@@ -15,6 +15,7 @@
 <meta property="og:image" content="https://diskgeek.com/disk-map.png">
 <meta property="og:image:alt" content="Disk Geek X showing a Windows drive as a folder tree and treemap">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
 </head>
 <body>
 <header>
@@ -66,6 +67,16 @@ fsutil hardlink list "$PWD/a.bin"
   <section><h2>What we didn’t measure</h2>
     <p>We did not delete files, measure free space, benchmark speed or test MFT mode. Directory mode repeats logical size in <code>alloc</code>. Before treating a large file as space you could recover, check its other names. See <a href="https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-hardlink">Microsoft’s hard-link reference</a>.</p>
   </section>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
   <div class="actions"><a href="/windows-disk-analyzer">Find large folders on Windows →</a><a href="/ai-agent-cli">Verify a CSV and JSON report →</a></div>
 </main>
 <footer><a href="/">← Disk Geek X</a><a href="/#specs">System requirements</a></footer>

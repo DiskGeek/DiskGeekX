@@ -81,6 +81,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
 
 ### 官网自动部署宪法
 
+官网原型、页面及组件的设计和变更须遵守[官网色系规范](SITE-COLORS.md)。涉及视觉变更时，部署前按规范检查颜色、交互状态和对比度。
+
 正式发布（含热修复）和官网单独更新一律使用 [GitHub Actions 发布工作流](../.github/workflows/release.yml)。禁止直接上传本地目录、手工覆盖生产环境或跳过校验。软件已公开与官网已同步分开记录。
 
 1. **部署前**：确认目标提交的 `site/` 包含线上仍需保留的资源，尤其是定价、结账页面和脚本。部署令牌只存入 Actions Secret `CLOUDFLARE_API_TOKEN`，仅授予目标账户 Workers Scripts 编辑权限，不写入仓库或日志。

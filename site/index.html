@@ -318,6 +318,8 @@ button{font:inherit;cursor:pointer;color:inherit}
     #agent-view[hidden]{display:block}
   </style>
 </noscript>
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<link rel="stylesheet" href="/agent-lab.css"><script defer src="/agent-lab.js"></script>
 </head>
 <body>
 
@@ -355,8 +357,8 @@ button{font:inherit;cursor:pointer;color:inherit}
           <a class="btn btn-primary" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download for Windows</a>
           <a class="btn btn-quiet" href="#agents">Get agent prompts ↓</a>
         </div>
-        <p class="download-info">Windows x64 · No installer · <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest">Release notes &amp; ZIP</a></p>
-        <p class="download-info" style="margin-top:2px">For teams &amp; businesses · <a class="quote" href="/pricing">See pricing &amp; licenses →</a></p>
+        <p class="download-info">Windows x64 · No installer · <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a></p>
+        <p class="download-info" style="margin-top:2px">For teams &amp; businesses · <a class="quote" href="/pricing">See pricing &amp; licenses →</a> · <a class="trial-link" href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20business%20trial">Request a trial ↗</a></p>
       </div>
 
       <div class="instrument" id="demo">
@@ -405,6 +407,7 @@ button{font:inherit;cursor:pointer;color:inherit}
         <p class="eyebrow mono">AI agent toolkit</p>
         <h2 class="section-title">Give your agent a task.</h2>
         <p class="band-note">Download DiskGeekX.exe. Paste a prompt into an AI agent with Windows shell access, then tell it where you saved the app. The CLI scans and reports only.</p>
+        <div class="agent-lab"></div>
         <div class="links"><a href="agents.txt">Quickstart ↗</a><a href="https://github.com/DiskGeek/DiskGeekX/blob/main/AGENTS.md">AGENTS.md ↗</a><a href="contract.json">CLI contract ↗</a></div>
       </div>
       <div class="band-cell">

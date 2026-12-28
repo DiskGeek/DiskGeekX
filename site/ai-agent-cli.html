@@ -15,6 +15,8 @@
 <meta property="og:image" content="https://diskgeek.com/preview.png">
 <meta property="og:image:alt" content="Disk Geek X disk usage map and AI agent command-line preview">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<link rel="stylesheet" href="/agent-lab.css"><script defer src="/agent-lab.js"></script>
 </head>
 <body>
 <header>
@@ -46,6 +48,7 @@ C:\Tools\DiskGeekX.exe --scan Demo --out scan.csv --mode dir</code></pre>
     </table>
   </details>
   <details><summary>What should the agent do with cleanup candidates?</summary><p>Treat <code>reclaim_class</code> as a label, not permission. Exclude <code>system_protected</code>, count each subtree once and show paths, estimates, classes and reasons. Stop for explicit user confirmation. Cleanup is separate from the CLI.</p></details>
+  <div class="agent-lab"></div>
   <aside class="download" aria-label="Download Disk Geek X">
     <div>
       <h2>Disk Geek X</h2>
@@ -53,7 +56,7 @@ C:\Tools\DiskGeekX.exe --scan Demo --out scan.csv --mode dir</code></pre>
     </div>
     <div class="formats">
       <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
-      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest">Release notes &amp; ZIP ↗</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
     </div>
   </aside>
   <div class="actions"><a href="/#agents">Choose an agent task →</a><a href="https://github.com/DiskGeek/DiskGeekX/blob/main/AGENTS.md">Full AGENTS.md reference ↗</a></div>

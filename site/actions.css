@@ -1,0 +1,19 @@
+.trial-link,.release-options,.extra-action{background:none;font:600 14px/1.5 Arial,sans-serif;color:#2B3FEF;text-decoration:underline;text-underline-offset:3px;border:0;cursor:pointer;padding:6px 0}
+article .trial-link{display:block;text-align:center;margin-top:10px}
+aside.download{background:#0D1219;border-color:#4C5CFF}
+.download .formats .button{background:#EFF0EC;color:#14181F}
+.download .formats .button:hover,.dgx-modal .go:hover{background:#2B3FEF;color:white}
+.download .extra-action{color:#BCC9DB}
+.extra-action:focus-visible,.dgx-modal :focus-visible{outline:2px solid #2B3FEF;outline-offset:3px}
+.download .extra-action:focus-visible{outline-color:white}
+.dgx-modal{color:#14181F;background:#EFF0EC;width:min(430px,94%);border:1px solid #14181F;padding:22px;font:15px/1.5 Arial, sans-serif;overflow-wrap:anywhere}
+.dgx-modal::backdrop{background:#0D1219aa}
+.dgx-modal h2{font-size:24px;margin:0 0 18px;letter-spacing:0}
+.dgx-modal button,.dgx-modal a{cursor:pointer;color:#2B3FEF;background:none;border:none;font:600 15px Arial;padding:10px 0;text-decoration:underline}
+.dgx-modal .close{float:right;font-size:22px;text-decoration:none;padding:0 4px}
+.dgx-modal label{display:block;font-weight:bold;margin:12px 0}
+.dgx-modal input,.dgx-modal textarea{box-sizing:border-box;width:100%;padding:9px;font:16px Arial;border:1px solid #59626F;color:#14181F;background:white}
+.dgx-modal .go{display:block;width:100%;box-sizing:border-box;text-align:center;color:#EFF0EC;background:#14181F;text-decoration:none;padding:14px;margin:12px 0}
+.dgx-modal code{display:block;background:#0D1219;color:#E9ECEF;font:13px/1.5 monospace;white-space:normal;overflow-wrap:anywhere;padding:10px;user-select:all}
+.dgx-modal [aria-pressed=true]{color:#14181F;text-decoration:none;border-bottom:3px solid #2B3FEF}
+.dgx-modal .pair{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
