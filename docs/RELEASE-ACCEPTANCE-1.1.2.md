@@ -1,4 +1,8 @@
 # Disk Geek X 1.1.2 单版验收记录
+### 2026-12-28 官网运营统计
+
+[官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52207916918)，main 6af2494，原标签运行 52068649845，site-build 和 site-deploy 均通过，未重发客户端。Cloudflare 版本 bd3e3f65-ac95-473e-98a9-38dd15407839。首页 softwareVersion 和 Latest 均为 1.1.2。初验误把不存在路由的空 404 响应当成 /404 资源；分开校验后，website 168/168 个文件绕缓存逐字节一致，随机不存在路径返回 HTTP 404。
+
 
 ## 候选包
 
