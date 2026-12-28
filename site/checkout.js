@@ -77,6 +77,7 @@ form.onsubmit = async event => {
     sessionStorage.setItem('dgx-'+checkout,JSON.stringify({...order,token,checkout,expires:Date.now()+7200000}));
     sessionStorage.setItem('dgx-current',checkout);
     history.replaceState({checkout},'');
+    document.dispatchEvent(new Event('dgx-checkout'));
     location.assign(destination.href);
   } catch (error) {
     busy = pay.disabled = false;

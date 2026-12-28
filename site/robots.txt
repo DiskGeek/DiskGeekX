@@ -1,4 +1,5 @@
 User-agent: *
+Disallow: /m-
 Allow: /
 
 Sitemap: https://diskgeek.com/sitemap.xml

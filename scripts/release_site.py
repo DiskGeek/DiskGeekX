@@ -71,6 +71,17 @@ def build(release, tag, output):
             path.with_suffix(".json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
 
         shutil.copytree(source, output)
+        for page in output.glob("*.html"):
+            if page.name == "404.html":
+                continue
+            body = page.read_text(encoding="utf8")
+            marker = "</head>" if "</head>" in body else "<body>"
+            require(body.count(marker) == 1, f"Missing head: {page.name}")
+            page.write_text(body.replace(marker, '<script defer src="/events.js"></script>' + marker),
+                            encoding="utf8")
+            slug = "home" if page.stem == "index" else page.stem
+            for action in "view search ai other download github license trial quote buy copy handoff".split():
+                (output / f"m-{slug}-{action}.txt").write_bytes(b"ok")
         for path in root.iterdir():
             if path.is_file() and path.name in {"contract.json", "scan.csv", "scan.json", "top.csv", "top.json"}:
                 shutil.copyfile(path, output / path.name)

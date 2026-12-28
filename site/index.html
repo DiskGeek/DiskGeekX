@@ -541,6 +541,7 @@ Require exit 0, fresh matching JSON with status ok, and csv.rows equal to the UT
       const base = location.protocol === 'file:' ? 'https://diskgeek.com/' : location.href;
       const instructions = document.getElementById('instructions').textContent;
       await navigator.clipboard.writeText(task + '\n\n' + instructions + '\nCLI guide: ' + new URL('agents.txt', base));
+      document.dispatchEvent(new Event('dgx-copy'));
       if (task === promptText.textContent) feedback.textContent = 'Copied with instructions ✓';
     } catch {
       document.getElementById('rules').open = true;
