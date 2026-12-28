@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C drive full? Find what takes up space | Disk Geek X</title>
+<meta name="description" content="Diagnose low disk space on Windows 10 and 11. Check Storage, trace a large folder on C: and choose a safe next step for apps, personal files or system data.">
+<link rel="canonical" href="https://diskgeek.com/c-drive-full">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/c-drive-full">
+<meta property="og:title" content="C drive full? Find what takes up space | Disk Geek X">
+<meta property="og:description" content="Diagnose low disk space on Windows 10 and 11. Check Storage, trace a large folder on C: and choose a safe next step for apps, personal files or system data.">
+<meta property="og:image" content="https://diskgeek.com/folders-report.png">
+<meta property="og:image:alt" content="Sample folders: Videos 24 MiB, Logs 9 MiB and Downloads 6 MiB.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"C drive full? Find what takes up space","description":"Diagnose low disk space on Windows 10 and 11. Check Storage, trace a large folder on C: and choose a safe next step for apps, personal files or system data.","url":"https://diskgeek.com/c-drive-full","image":"https://diskgeek.com/folders-report.png","datePublished":"2026-12-28","author":{"@type":"Organization","name":"Disk Geek X","url":"https://diskgeek.com/"}}</script>
+
+</head>
+<body>
+<header>
+  <a href="/"><img src="/diskgeekx.png" width="24" height="24" alt="">Disk Geek</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>GUIDE 06 / WINDOWS 10 &amp; 11</small>
+  <h1>C drive full? Find what takes up space</h1>
+  <p>Open <strong>Settings → System → Storage</strong> and check which category takes up the most space on C:. If it’s personal files, open Disk Geek X and scan your user folder to see which folders contribute most.</p>
+  <figure>
+    <a href="/folders-report.png"><img src="/folders-report.png" width="940" height="396" alt="Sample folders: Videos 24 MiB, Logs 9 MiB and Downloads 6 MiB."></a>
+    <figcaption>Disk Geek X team · v1.1.2 · 28 Dec 2026 · Sample folder, one scan in MiB. CSV summary in Edge, not the app UI. <a href="/folders-report.png">View full size ↗</a></figcaption>
+  </figure>
+  <section><h2>01 / Personal files</h2><p>In <a href="/windows-disk-analyzer">the disk map</a>, expand Users and your profile if you scanned C:. Compare folders at the same level. Our test used a sample folder, not a full drive: Videos, Logs and Downloads total 39 MiB. Adding their parent would double the count.</p></section>
+  <section><h2>02 / Apps or temporary files</h2><p>For a large app, open Settings → Apps and sort by size. Use the app’s storage controls or Windows uninstall option. For temporary files, open Storage → Temporary files and review each selection, especially Downloads and Recycle Bin, before removing anything.</p></section>
+  <section><h2>03 / System &amp; reserved</h2><p>Leave Windows, WinSxS and pagefile.sys alone. Check Windows Update for a pending restart and use Windows Storage for cleanup. If a folder scan misses protected files, its total may not explain all of C: usage.</p></section>
+  <details><summary>Why is C: filling up again?</summary><p>Compare the same folder before and after normal use. In our sample the video stayed at 24 MiB while a log grew from 1 to 9 MiB. <a href="/ai-agent-disk-growth">Ask a local AI agent to find what changed</a> before deciding what to move.</p></details>
+  <details><summary>How do I check the space I recovered?</summary><p>In File Explorer → This PC, compare free space on C: before and after your changes. Excluding a folder only hides it. Files in the Recycle Bin can still occupy space, and <a href="/ntfs-hard-links">hard links</a> can share data.</p></details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/windows-disk-analyzer">Read the disk map →</a><a href="/ai-agent-disk-growth">Track disk growth →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>
