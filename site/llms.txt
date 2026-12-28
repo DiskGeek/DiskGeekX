@@ -6,6 +6,8 @@
 - [Windows disk analysis](https://diskgeek.com/windows-disk-analyzer): sort folders, navigate the treemap and manage exclusions
 - [AI agent CLI guide](https://diskgeek.com/ai-agent-cli): validate a read-only scan and interpret truncated CSV results
 - [NTFS hard-link test](https://diskgeek.com/ntfs-hard-links): Disk Geek X directory scans versus PowerShell file lengths, with measured results and limitations
+- [PowerShell file ranking](https://diskgeek.com/find-large-files-powershell): validate a folder scan and rank files by logical bytes
+- [Portable settings](https://diskgeek.com/portable-disk-analyzer): EXE, ZIP and the DiskGeekX.portable marker
 - [Agent quickstart](https://diskgeek.com/agents.txt): commands, validation and limits
 - [CLI contract](https://diskgeek.com/contract.json): v1.1.1 snapshot
 - [Sample scan report](https://diskgeek.com/scan.json)

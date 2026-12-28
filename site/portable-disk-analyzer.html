@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portable disk analyzer for USB drives | Disk Geek X</title>
+<meta name="description" content="Run Disk Geek X without installing it on Windows. Use a marker file to keep settings beside the EXE on a USB drive instead of in your Windows profile.">
+<link rel="canonical" href="https://diskgeek.com/portable-disk-analyzer">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/portable-disk-analyzer">
+<meta property="og:title" content="Portable disk analyzer: keep settings on a USB drive | Disk Geek X">
+<meta property="og:description" content="Run Disk Geek X without installing it on Windows. Use a marker file to keep settings beside the EXE on a USB drive instead of in your Windows profile.">
+<meta property="og:image" content="https://diskgeek.com/diag-report.png">
+<meta property="og:image:alt" content="Startup report: SpaceLens\settings.json by default and settings.json beside the EXE in portable mode">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Portable disk analyzer: keep settings on a USB drive","description":"Run Disk Geek X without installing it on Windows. Use a marker file to keep settings beside the EXE on a USB drive instead of in your Windows profile.","url":"https://diskgeek.com/portable-disk-analyzer","image":"https://diskgeek.com/diag-report.png","datePublished":"2026-12-28","author":{"@type":"Organization","name":"Disk Geek X","url":"https://diskgeek.com/"}}</script>
+</head>
+<body>
+<header>
+  <a href="/"><img src="/favicon.ico" width="24" height="24" alt="">Disk Geek</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>GUIDE 04 / WINDOWS X64</small>
+  <h1>Portable disk analyzer: keep settings on a USB drive</h1>
+  <p>Disk Geek X runs without an installer. To keep your settings on a USB drive too, create an empty file named <code>DiskGeekX.portable</code> beside <code>DiskGeekX.exe</code> before you launch it.</p>
+  <figure>
+    <a href="/diag-report.png"><img src="/diag-report.png" width="940" height="318" alt="Startup report: SpaceLens\settings.json by default and settings.json beside the EXE in portable mode"></a>
+    <figcaption>Disk Geek X team · v1.1.2 · 28 Dec 2026 · Startup diagnostics, paths shortened in Edge, not the app UI. <a href="/diag-report.png">View full size ↗</a></figcaption>
+  </figure>
+  <section><h2>01 / Choose EXE or ZIP</h2><p>Put the EXE in a writable folder on your drive. If you downloaded the ZIP, extract it first. The v1.1.2 archive includes the EXE but no portable marker. Both downloads use <code>%APPDATA%\SpaceLens\settings.json</code> by default.</p></section>
+  <section><h2>02 / Add the marker</h2><p>Close Disk Geek X. Open PowerShell in the folder containing the EXE and run this once. It creates an empty file without a hidden <code>.txt</code> extension.</p></section>
+  <pre><code>New-Item -ItemType File -Path .\DiskGeekX.portable</code></pre>
+  <section><h2>03 / Launch the EXE</h2><p>Open Disk Geek X and change a preference. Look for <code>settings.json</code> beside the EXE. Keep the EXE, marker and settings together when moving the app. The marker selects a location; it does not copy your existing preferences.</p></section>
+  <details><summary>How did we verify the switch?</summary><p>We launched the same EXE twice with an isolated Windows profile directory for AppData. Only the second launch had the marker. The startup diagnostics above show the selected paths relative to the test folder. This checks the <a href="https://github.com/DiskGeek/DiskGeekX/blob/v1.1.2/src/settings.rs">settings location</a>, not whether all writes stay on the drive. Temporary diagnostics can still be written on the PC.</p></details>
+  <details><summary>How do I switch back?</summary><p>Close the app, rename the marker to <code>DiskGeekX.portable.off</code> and reopen the EXE. It will use your Windows profile again. The USB settings file stays in place.</p></details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/windows-disk-analyzer">Explore the disk map →</a><a href="/find-large-files-powershell">Rank files with PowerShell →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>

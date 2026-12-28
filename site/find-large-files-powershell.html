@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find large files with PowerShell on Windows | Disk Geek X</title>
+<meta name="description" content="Rank the 10 largest files in a Windows folder with PowerShell and Disk Geek X. Check the scan report, exclude directory totals and sort by numeric size.">
+<link rel="canonical" href="https://diskgeek.com/find-large-files-powershell">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/find-large-files-powershell">
+<meta property="og:title" content="Find large files with PowerShell on Windows | Disk Geek X">
+<meta property="og:description" content="Rank the 10 largest files in a Windows folder with PowerShell and Disk Geek X. Check the scan report, exclude directory totals and sort by numeric size.">
+<meta property="og:image" content="https://diskgeek.com/rank-report.png">
+<meta property="og:image:alt" content="Four files ranked by size, with backup, old.zip first at 12,000,000 bytes">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Find large files with PowerShell on Windows","description":"Rank the 10 largest files in a Windows folder with PowerShell and Disk Geek X. Check the scan report, exclude directory totals and sort by numeric size.","url":"https://diskgeek.com/find-large-files-powershell","image":"https://diskgeek.com/rank-report.png","datePublished":"2026-12-28","author":{"@type":"Organization","name":"Disk Geek X","url":"https://diskgeek.com/"}}</script>
+</head>
+<body>
+<header>
+  <a href="/"><img src="/favicon.ico" width="24" height="24" alt="">Disk Geek</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>GUIDE 03 / POWERSHELL</small>
+  <h1>Find large files with PowerShell on Windows</h1>
+  <p>To find the ten largest files in a folder, scan it with Disk Geek X, filter out directories and sort the remaining rows by numeric size. Sorting the CSV as text would put 9,000,000 ahead of 12,000,000.</p>
+  <figure>
+    <a href="/rank-report.png"><img src="/rank-report.png" width="940" height="530" alt="Four files ranked by size, with backup, old.zip first at 12,000,000 bytes"></a>
+    <figcaption>Disk Geek X team · v1.1.2 · 28 Dec 2026 · CSV ranking in Edge, not the app UI. <a href="/rank-report.png">View full size ↗</a></figcaption>
+  </figure>
+  <section><h2>01 / Choose a folder</h2><p>Open PowerShell in a private, writable folder containing the official EXE. Replace <code>$target</code> with a different folder you have permission to scan. Keep the EXE folder outside the scan. The command writes a new CSV and JSON beside the EXE. Both can reveal private paths.</p></section>
+  <section><h2>02 / Rank the files</h2><p>Run the block together. It waits for the scan, checks the report, then lists up to ten files. Use a folder first: the script loads the full CSV into memory.</p></section>
+  <pre><code>$exe = (Resolve-Path .\DiskGeekX.exe -ErrorAction Stop).Path
+$target = 'C:\Lab\Sample folder'
+$csv = Join-Path $PWD.Path ("dgx-{0}.csv" -f [guid]::NewGuid())
+$argsLine = '--scan "{0}" --out "{1}" --mode dir' -f $target, $csv
+$p = Start-Process $exe -ArgumentList $argsLine -NoNewWindow -Wait -PassThru -ErrorAction Stop
+if ($p.ExitCode -ne 0) { throw "Scan failed: $($p.ExitCode)" }
+$json = [IO.Path]::ChangeExtension($csv, 'json')
+$r = Get-Content -LiteralPath $json -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($r.status -ne 'ok' -or $r.mode_actual -ne 'dir' -or
+    $r.skipped -or $r.warnings.Count -or $r.csv.schema -ne 'spacelens.csv/2') {
+    throw "Check coverage in $json"
+}
+$rows = @(Import-Csv -LiteralPath $csv -Encoding UTF8 -ErrorAction Stop)
+if ($rows.Count -ne $r.csv.rows -or
+    (Get-Item -LiteralPath $csv).Length -ne $r.csv.bytes) {
+    throw 'Incomplete CSV'
+}
+$rows | Where-Object { ([int]$_.attrs -band 1) -eq 0 } |
+    Sort-Object @{Expression={[long]$_.size};Descending=$true}, name |
+    Select-Object -First 10 name, size</code></pre>
+  <section><h2>03 / Check the result</h2><p>Our test folder had four files totaling 30,000,800 bytes, with no skips or warnings. The six CSV rows included the root and Archives. Filtering the directory bit left four files, including both 9,000,000-byte entries. The name breaks ties.</p></section>
+  <details><summary>Why not use <code>--top 10</code>?</summary><p>That limit includes folders and the root. A file can drop out before PowerShell sees it. See the <a href="/ai-agent-cli">AI agent guide</a> for report checks and examples of truncated output.</p></details>
+  <details><summary>How much space could I free?</summary><p>The ranking shows logical bytes, not recoverable space. A <a href="/ntfs-hard-links">hard link</a> can make one file appear twice. The CLI does not delete anything.</p></details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/windows-disk-analyzer">Explore the disk map →</a><a href="/portable-disk-analyzer">Portable settings →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>

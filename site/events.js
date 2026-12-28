@@ -2,6 +2,7 @@
   if (location.origin !== 'https://diskgeek.com' || navigator.doNotTrack === '1' ||
       navigator.globalPrivacyControl || navigator.webdriver) return;
   const pages = ['home','windows-disk-analyzer','ai-agent-cli','ntfs-hard-links',
+    'find-large-files-powershell','portable-disk-analyzer',
     'pricing','commercial','checkout','contact','privacy','refund','terms'];
   const page = location.pathname.slice(1).replace(/\.html$/, '') || 'home';
   if (!pages.includes(page)) return;
