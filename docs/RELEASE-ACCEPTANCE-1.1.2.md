@@ -1,5 +1,11 @@
 # Disk Geek X 1.1.2 单版验收记录
 
+### 2026-12-28 官网 P2：AI Agent 增量分析与 C 盘排查
+
+[官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52228715795)，main b654380，原始标签运行 52068649845。site-build、site-deploy 一次通过，Cloudflare 版本 e463cf57-dd5a-481d-9e64-575e98936f49。GitHub Latest 与线上 softwareVersion 均为 1.1.2，未重发软件。下载本次 website 并绕缓存复核 230/230 文件一致，含定价、结账和报告样例，缺失路径检查通过。
+
+使用正式版 CLI 对隔离样本做两次目录扫描，无跳过或警告，PowerShell 核对 29 → 39 MiB（日志增加 8 MiB、新压缩包 2 MiB）。未扫描用户系统盘，未验证第三方 Agent 自主执行。修正新页页眉图标及 Windows 剪贴板换行测试后，Edge 360/1280px 本地检查通过，覆盖下载、折叠、任务复制和手动复制。两篇 SEO 离线检查通过，线上均为 HTTP 200。IndexNow 接收 5 个网址（HTTP 200），收录待观察。
+
 ### 2026-12-28 官网 P2 首批指南
 
 [官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52226886664)，main db8c9f3，原标签运行 52068649845。site-build、site-deploy 首次通过，Cloudflare 版本 b7ea173f-1574-453d-985b-b016c9e15134。GitHub Latest 与官网 softwareVersion 均为 1.1.2。下载 website 产物绕缓存逐字节复核 201/201 一致，含定价、结账及缺失路径 404 检查。未重发软件。工作流仍提示 Node.js 20 弃用。
