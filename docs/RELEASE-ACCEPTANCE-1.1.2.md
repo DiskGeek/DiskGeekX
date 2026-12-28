@@ -1,5 +1,11 @@
 # Disk Geek X 1.1.2 单版验收记录
 
+### 2026-12-28 官网 P2 首批指南
+
+[官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52226886664)，main db8c9f3，原标签运行 52068649845。site-build、site-deploy 首次通过，Cloudflare 版本 b7ea173f-1574-453d-985b-b016c9e15134。GitHub Latest 与官网 softwareVersion 均为 1.1.2。下载 website 产物绕缓存逐字节复核 201/201 一致，含定价、结账及缺失路径 404 检查。未重发软件。工作流仍提示 Node.js 20 弃用。
+
+正式版目录扫描在临时目录输出时退出 1，改用独立可写工作目录后通过，公开示例采用后者。4 文件、30,000,800 字节，无跳过或警告；两次隔离启动确认便携标记改变设置路径。两篇指南离线 SEO 检查通过，线上均 HTTP 200。Edge 360px 和 1280px 各复核首页及五篇指南，12 组通过，含下载弹窗与新指南问答。IndexNow 接收首页、Windows 指南及两篇新指南（HTTP 200），未验证收录。
+
 ### 2026-12-28 官网 P1
 
 [官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52217977127)，main 861213d，原标签运行 52068649845。site-build、site-deploy 均成功，Cloudflare 版本 6bed3db3-88d3-4ce2-9717-0596b1cd111d。GitHub Latest 与线上 softwareVersion 一致（1.1.2）。下载 website 产物绕缓存逐字节核对，173/173 一致，随机缺失路径返回 404。未重新发布软件。
