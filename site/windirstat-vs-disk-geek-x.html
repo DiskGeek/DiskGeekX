@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WinDirStat vs Disk Geek X: CSV export test | Disk Geek X</title>
+<meta name="description" content="We compared WinDirStat and Disk Geek X on 10,001 files. See six Windows CLI runs, peak memory, file counts and how each report helps a local AI agent.">
+<link rel="canonical" href="https://diskgeek.com/windirstat-vs-disk-geek-x">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/windirstat-vs-disk-geek-x">
+<meta property="og:title" content="WinDirStat vs Disk Geek X: CSV export test | Disk Geek X">
+<meta property="og:description" content="We compared WinDirStat and Disk Geek X on 10,001 files. See six Windows CLI runs, peak memory, file counts and how each report helps a local AI agent.">
+<meta property="og:image" content="https://diskgeek.com/windirstat-report.png">
+<meta property="og:image:alt" content="Six export runs: Disk Geek X took 139.6 to 170.4 ms and WinDirStat took 240.7 to 251.2 ms.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"WinDirStat vs Disk Geek X: CSV export test","description":"We compared WinDirStat and Disk Geek X on 10,001 files. See six Windows CLI runs, peak memory, file counts and how each report helps a local AI agent.","url":"https://diskgeek.com/windirstat-vs-disk-geek-x","image":"https://diskgeek.com/windirstat-report.png","datePublished":"2026-12-29","author":{"@type":"Organization","name":"Disk Geek X","url":"https://diskgeek.com/"}}</script>
+</head>
+<body>
+<header>
+  <a href="/"><img src="/diskgeekx.png" width="24" height="24" alt="">Disk Geek</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>FIELD TEST 02 / WINDOWS NTFS</small>
+  <h1>WinDirStat vs Disk Geek X: CSV export test</h1>
+  <p>Both tools exported all 10,001 files with the correct logical sizes. WinDirStat included physical size in the CSV. Disk Geek X finished this folder export sooner and wrote a separate JSON report that a local AI agent can check.</p>
+  <figure>
+    <figcaption>29 December 2026 · We develop Disk Geek X. This is our own test, not an independent review.</figcaption>
+    <table class="export-test">
+      <caption>One NTFS folder · Six measured runs per tool</caption>
+      <thead><tr><th scope="col">Metric</th><th scope="col">WinDirStat<br>2.9.3</th><th scope="col">Disk Geek X<br>1.1.2</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Files matched</th><td>10,001</td><td>10,001</td></tr>
+        <tr><th scope="row">Largest file</th><td>16 MiB</td><td>16 MiB</td></tr>
+        <tr><th scope="row">Median time</th><td>249.3 ms</td><td>142.7 ms</td></tr>
+        <tr><th scope="row">Median peak working set</th><td>44.6 MiB</td><td>12.4 MiB</td></tr>
+      </tbody>
+    </table>
+  </figure>
+  <section><h2>Which report fits your task?</h2><p>Choose WinDirStat if you want logical and physical size side by side for a folder. In Disk Geek X directory mode, <code>alloc</code> repeats logical size. Choose Disk Geek X if your script needs a <a href="/ai-agent-cli">JSON status, skipped count, warnings and CSV byte count</a> alongside the inventory.</p></section>
+  <section><h2>How we found the largest file</h2><p>We checked every file path and size against a separate Python inventory. After excluding folders, we ranked WinDirStat’s <code>Logical Size</code> and Disk Geek X’s <code>size</code> as numbers. Both put <code>batch-37\archive, final.bin</code> first. Use a CSV parser: the comma belongs to the filename.</p></section>
+  <figure>
+    <a href="/windirstat-report.png"><img src="/windirstat-report.png" width="940" height="623" alt="Six startup-to-exit times in milliseconds. Disk Geek X ranged from 139.6 to 170.4 and WinDirStat from 240.7 to 251.2."></a>
+    <figcaption>Elapsed milliseconds · Our CSV summary viewed in Edge, not either app’s interface. <a href="/windirstat-export.csv" download>Download all measurements (CSV)</a></figcaption>
+  </figure>
+  <details><summary>How can I repeat the test?</summary>
+    <p>Use <a href="https://github.com/windirstat/windirstat/releases/tag/release/v2.9.3">WinDirStat 2.9.3</a> and <a href="https://github.com/DiskGeek/DiskGeekX/releases/tag/v1.1.2">Disk Geek X 1.1.2</a>, both x64. We ran as a standard user on Windows 10 build 19045, Intel Core i5-13400. WinDirStat used a fresh portable INI.</p>
+    <p>In an empty NTFS folder, create 100 subfolders with 100 files of 4,096 bytes each. Add one 16 MiB file to folder 37. We used pseudorandom data, no hard links, and 57,737,216 logical bytes in total.</p>
+    <p>Example commands for cmd.exe, with both tools on PATH. Use fresh output names outside the target and wait for each process to exit.</p>
+    <pre><code>WinDirStat.exe "Test data" /saveTo "wds.csv"
+DiskGeekX.exe --scan "Test data" --mode dir --out "dgx.csv"</code></pre>
+    <p>Warm up each tool once. Start a new process for each run, alternating which goes first. We timed from before process creation to exit with Python’s performance counter, then read PeakWorkingSetSize via GetProcessMemoryInfo. Report validation was outside the timer.</p>
+  </details>
+  <details><summary>Does this predict full-drive scan speed?</summary><p>No. Startup and report writing are part of these short runs, and the formats differ. We did not measure cold starts, GUI responsiveness, elevated MFT scans or <a href="/ntfs-hard-links">hard-link accounting</a>. Peak working set includes shared pages, not just private memory.</p></details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/ai-agent-cli">Verify a scan →</a><a href="/find-large-files-powershell">Rank files in PowerShell →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>

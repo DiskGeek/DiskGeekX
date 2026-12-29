@@ -6,6 +6,7 @@
 - [Windows disk analysis](https://diskgeek.com/windows-disk-analyzer): sort folders, navigate the treemap and manage exclusions
 - [AI agent CLI guide](https://diskgeek.com/ai-agent-cli): validate a read-only scan and interpret truncated CSV results
 - [NTFS hard-link test](https://diskgeek.com/ntfs-hard-links): Disk Geek X directory scans versus PowerShell file lengths, with measured results and limitations
+- [WinDirStat vs Disk Geek X](https://diskgeek.com/windirstat-vs-disk-geek-x): six CLI export runs per tool on a synthetic NTFS folder, with measurements and limitations
 - [AI agent disk growth task](https://diskgeek.com/ai-agent-disk-growth): compare two verified local scans and report changes without cleanup
 - [Full C: drive](https://diskgeek.com/c-drive-full): investigate Windows Storage categories and check actual free space
 - [PowerShell file ranking](https://diskgeek.com/find-large-files-powershell): validate a folder scan and rank files by logical bytes
