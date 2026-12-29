@@ -1,4 +1,9 @@
 # Disk Geek X 1.1.2 单版验收记录
+### 2026-12-29 官网更新：AppData 真实 Edge 场景
+
+[官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52478882911)，main fd9376363830117ef6b388dec93ce62c162b0365，原始标签运行 52068649845。部署前上一版 260/260 文件一致。本地构建及 SEO 通过，site-build 和 site-deploy 成功，Cloudflare 版本 dae87e93-c79c-47da-b125-7a6b92a99bd0。下载本次 website 后绕过缓存逐字节核实 264/264，含定价、结账、CSV 和截图，缺失路径返回 404。Latest 与首页均为 1.1.2，未重发软件。
+
+Windows 10 build 19045 普通用户 dir 三轮，单一 Edge 配置目录 913252048 字节、11199 文件、389 子目录，未跳过、无警告。仅发布汇总与裁剪后的目录图。Edge 159 隔离配置展示缓存勾选，未清除。沿用现有评测表格和图片布局，修正 320px 路径断行。Edge 本地及线上各验证 320/390/1280px 浅深偏好、四张图片、两个 CSV、FAQ 键盘操作与内链。三条微软链接 HTTP 200。
 ### 2026-12-29 官网更新：Windows AppData 排查指南
 
 [官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52469062683)，main 1185412185e5ebba838f568141408c2b15d9fcac，原标签运行 52068649845。部署前核对上一版 245/245 文件一致。site-build 和 site-deploy 均成功，Cloudflare 版本 dce2afad-1fc5-4ab6-b304-52755ea0ca52。GitHub Latest 与首页 softwareVersion 均为 1.1.2。软件任务跳过，未重发软件。重新下载 website 后绕缓存逐字节核对线上 260/260 文件一致，包含定价、结账及新附件，缺失路径返回 404。
