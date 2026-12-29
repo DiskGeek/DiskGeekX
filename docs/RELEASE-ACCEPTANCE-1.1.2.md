@@ -1,5 +1,11 @@
 # Disk Geek X 1.1.2 单版验收记录
 
+### 2026-12-29 官网 P2：WinDirStat 实名评测
+
+[官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52430718251)，main 3975816，原始标签运行 52068649845。site-build、site-deploy 均成功，Cloudflare 版本 e5757ca7-7bf6-405f-86bc-397bbae5cabc。Latest 与首页 softwareVersion 均为 1.1.2，未重发软件。下载 website 产物绕缓存复核，首次 TLS 握手失败，完整重跑时两次连接超时自动重试成功，245/245 逐字节一致，缺失路径返回 404。
+
+WinDirStat 2.9.3 和 Disk Geek X 1.1.2 各一次预热、六轮交替导出，逐文件核对 10001 个路径和逻辑字节数，非整盘或 GUI 性能结论。新页 SEO 检查通过；Edge 360/1280px 本地和线上各 18 组检查通过，含下载、问答和结果图。IndexNow 接收 3 个网址，未验证收录。
+
 ### 2026-12-28 官网 P2：AI Agent 增量分析与 C 盘排查
 
 [官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52228715795)，main b654380，原始标签运行 52068649845。site-build、site-deploy 一次通过，Cloudflare 版本 e463cf57-dd5a-481d-9e64-575e98936f49。GitHub Latest 与线上 softwareVersion 均为 1.1.2，未重发软件。下载本次 website 并绕缓存复核 230/230 文件一致，含定价、结账和报告样例，缺失路径检查通过。
