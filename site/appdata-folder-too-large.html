@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AppData Folder Too Large on Windows 11? | Disk Geek X</title>
+<meta name="description" content="Find what fills Local, LocalLow and Roaming on Windows 11. See why two identical .tmp files got different labels and what to check before deleting anything.">
+<link rel="canonical" href="https://diskgeek.com/appdata-folder-too-large">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/appdata-folder-too-large">
+<meta property="og:title" content="AppData Folder Too Large on Windows 11? | Disk Geek X">
+<meta property="og:description" content="Find what fills Local, LocalLow and Roaming on Windows 11. See why two identical .tmp files got different labels and what to check before deleting anything.">
+<meta property="og:image" content="https://diskgeek.com/appdata-tree.png">
+<meta property="og:image:alt" content="Disk Geek X folder tree showing Local at 76 MB, LocalLow at 12 MB and Roaming at 8 MB, with work.tmp under both Editor and Temp.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"AppData Folder Too Large on Windows 11?","description":"Find what fills Local, LocalLow and Roaming on Windows 11. See why two identical .tmp files got different labels and what to check before deleting anything.","url":"https://diskgeek.com/appdata-folder-too-large","image":"https://diskgeek.com/appdata-tree.png","datePublished":"2026-12-29","author":{"@type":"Organization","name":"Disk Geek X","url":"https://diskgeek.com/"}}</script>
+
+</head>
+<body>
+<header>
+  <a href="/"><img src="/diskgeekx.png" width="24" height="24" alt="">Disk Geek</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>FIELD TEST 03 / WINDOWS NTFS</small>
+  <h1>AppData Folder Too Large on Windows 11?</h1>
+  <p><strong>Keep the AppData folder.</strong> Deleting it can cost you saved games, app settings and local work. Start by finding the largest subfolder and the app that owns it. A browser cache and a project database can sit just a few folders apart.</p>
+  <section>
+    <h2>01 / Find the biggest folder</h2>
+    <p>Press <strong>Win + R</strong>, enter <code>%USERPROFILE%\AppData</code> and press Enter. This opens the hidden folder for your account. Right-click Local, LocalLow and Roaming in turn and choose Properties to compare their sizes. For a single view, open Disk Geek X, choose <strong>Scan → Choose folder</strong>, select AppData and expand the largest branch.</p>
+  </section>
+  <figure>
+    <a href="/appdata-tree.png"><img src="/appdata-tree.png" width="842" height="441" alt="Disk Geek X folder tree showing Local at 76 MB, LocalLow at 12 MB and Roaming at 8 MB, with work.tmp under both Editor and Temp."></a>
+    <figcaption>Disk Geek X v1.1.2 · 29 Dec 2026 · Product window cropped to the sample folder tree. <a href="/appdata-tree.png">View full size ↗</a></figcaption>
+  </figure>
+  <section>
+    <h2>02 / Read the percentages</h2>
+    <p>We make Disk Geek X. We scanned a synthetic 96 MiB folder on NTFS. Local accounted for 76 MiB, LocalLow for 12 MiB and Roaming for 8 MiB. Each percentage uses the immediate parent. Browser’s 42.1% means 32 of Local’s 76 MiB. Its Cache shows 100% because it contains everything in Browser. Counting both would double those 32 MiB. The interface labels these amounts MB. We use MiB here for 1,048,576 bytes.</p>
+  </section>
+  <section>
+    <h2>03 / Check what the app stores</h2>
+    <p><strong>Local</strong> often holds machine-specific files. In our sample, Browser held 32 MiB of cache, while Packages held a 24 MiB project database under LocalState. Use the browser’s own cached files option and check which other boxes are selected. Leave the database in place. For an unfamiliar app, check its storage settings and export or back up your work before resetting or uninstalling it.</p>
+  </section>
+  <section>
+    <h2>04 / Look beyond Local</h2>
+    <p><strong>LocalLow</strong> is for apps running with lower integrity permissions. Our sample game kept its save there. <strong>Roaming</strong> can hold preferences that travel with a managed Windows profile. The folder name alone tells you nothing about whether your files have synced. Verify a usable backup before changing either folder.</p>
+  </section>
+  <section>
+    <h2>05 / Two identical files, two labels</h2>
+    <p>Look at the two 8 MiB files named <code>work.tmp</code> in the screenshot. Both contained only zeros. In the CLI export, <code>Local\Temp\work.tmp</code> received the label <strong>cache</strong> and <code>Local\Editor\work.tmp</code> received <strong>temp</strong>. The path affected the classification. Neither label tells you whether an app still needs the file.</p>
+  </section>
+  <section>
+    <h2>06 / Verify the results</h2>
+    <p>Across the seven files, the CSV showed 40 MiB of cache, 8 MiB of temp files, 4 MiB of logs and 44 MiB marked unknown. We counted files once and excluded folder totals. Three standard-user directory scans produced identical CSV files, with no skips or warnings. We deleted nothing and measured no space savings. These sample sizes do not predict the contents of your PC. <a href="/appdata-results.csv" download>Download the seven sample rows (CSV)</a>.</p>
+  </section>
+  <details>
+    <summary>How can I repeat the two-file test?</summary>
+    <p>Open PowerShell 7 in a writable folder outside Temp, Cache and the program folder. Set the first line to the full path of DiskGeekX.exe v1.1.2. In a separate check under the program folder, both files received <code>system_protected</code> because the app protects its own directory. This example creates a unique lab folder and writes two new sample files. It leaves your real AppData untouched. Reports sit outside the scan target.</p>
+    <pre><code>$exe = (Resolve-Path 'C:\Tools\DiskGeekX.exe' -ErrorAction Stop).Path
+$lab = Join-Path $PWD ([guid]::NewGuid().ToString())
+$root = Join-Path $lab 'AppData'
+foreach ($dir in 'Local\Editor','Local\Temp') {
+    $path = Join-Path $root $dir
+    New-Item -ItemType Directory -Path $path | Out-Null
+    [IO.File]::WriteAllBytes((Join-Path $path 'work.tmp'), [byte[]]::new(8MB))
+}
+Push-Location $lab
+try {
+
+    $p = Start-Process $exe -ArgumentList '--scan AppData --mode dir --out test.csv' -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw 'Scan failed' }
+    $r = Get-Content test.json -Raw | ConvertFrom-Json
+    $rows = @(Import-Csv test.csv)
+    if ($r.mode_actual -ne 'dir' -or $r.skipped -or $r.warnings.Count -or $r.files -ne 2 -or $rows.Count -ne $r.csv.rows) {
+        throw 'Check the scan report'
+    }
+    $rows | Where-Object name -like '*work.tmp' | Select-Object name,size,reclaim_class
+} finally {
+    Pop-Location
+}</code></pre>
+    <p>The two-file example isolates the path difference. To rebuild the full sample, use the relative paths and sizes in the CSV above and fill each file with zeros. Keep raw reports private because they contain absolute paths. See the <a href="/ai-agent-cli">CLI report guide</a> for more checks.</p>
+  </details>
+  <details><summary>Can I empty AppData\Local\Temp?</summary><p>Close the relevant apps first. Open Settings → System → Storage → Temporary files, review each category and leave anything you need unchecked. Skip files in use. A temporary filename can belong to an active editing session.</p></details>
+  <details><summary>Why does AppData keep growing?</summary><p>Browsers rebuild caches and apps append to logs. <a href="/ai-agent-disk-growth">Compare two scans</a> around a normal session to see which folder grew. If AppData barely changed, <a href="/c-drive-full">check the other storage categories on C:</a>.</p></details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/windows-disk-analyzer">Read the disk map →</a><a href="/ai-agent-disk-growth">Track disk growth →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>

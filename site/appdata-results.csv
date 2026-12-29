@@ -1,0 +1,8 @@
+"sample_path","MiB","reclaim_class"
+"Local\Browser\Cache\chunk.bin","32","cache"
+"Local\Temp\work.tmp","8","cache"
+"Local\Editor\work.tmp","8","temp"
+"Local\Editor\session.log","4","log"
+"Local\Packages\SampleApp\LocalState\projects.db","24","unknown"
+"LocalLow\Game\Saves\slot.dat","12","unknown"
+"Roaming\Editor\profile.db","8","unknown"
