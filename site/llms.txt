@@ -9,7 +9,7 @@
 - [WinDirStat vs Disk Geek X](https://diskgeek.com/windirstat-vs-disk-geek-x): six CLI export runs per tool on a synthetic NTFS folder, with measurements and limitations
 - [AI agent disk growth task](https://diskgeek.com/ai-agent-disk-growth): compare two verified local scans and report changes without cleanup
 - [Full C: drive](https://diskgeek.com/c-drive-full): investigate Windows Storage categories and check actual free space
-- [AppData folder too large on Windows 11](https://diskgeek.com/appdata-folder-too-large): compare Local, LocalLow and Roaming and reproduce a two-file classification test
+- [AppData folder too large on Windows 11](https://diskgeek.com/appdata-folder-too-large): review ten folder locations, inspect three real Edge profile scans and reproduce a two-file classification test
 - [PowerShell file ranking](https://diskgeek.com/find-large-files-powershell): validate a folder scan and rank files by logical bytes
 - [Portable settings](https://diskgeek.com/portable-disk-analyzer): EXE, ZIP and the DiskGeekX.portable marker
 - [Agent quickstart](https://diskgeek.com/agents.txt): commands, validation and limits

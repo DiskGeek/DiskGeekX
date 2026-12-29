@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AppData Folder Too Large on Windows 11? | Disk Geek X</title>
-<meta name="description" content="Find what fills Local, LocalLow and Roaming on Windows 11. See why two identical .tmp files got different labels and what to check before deleting anything.">
+<title>AppData Too Large on Windows 11? What to Keep or Clean</title>
+<meta name="description" content="Check which AppData folders to keep on Windows 11. Follow a real Edge profile scan, review cache settings and verify free space without risking saved work.">
 <link rel="canonical" href="https://diskgeek.com/appdata-folder-too-large">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/guide.css">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://diskgeek.com/appdata-folder-too-large">
-<meta property="og:title" content="AppData Folder Too Large on Windows 11? | Disk Geek X">
-<meta property="og:description" content="Find what fills Local, LocalLow and Roaming on Windows 11. See why two identical .tmp files got different labels and what to check before deleting anything.">
+<meta property="og:title" content="AppData Too Large on Windows 11? What to Keep or Clean">
+<meta property="og:description" content="Check which AppData folders to keep on Windows 11. Follow a real Edge profile scan, review cache settings and verify free space without risking saved work.">
 <meta property="og:image" content="https://diskgeek.com/appdata-tree.png">
 <meta property="og:image:alt" content="Disk Geek X folder tree showing Local at 76 MB, LocalLow at 12 MB and Roaming at 8 MB, with work.tmp under both Editor and Temp.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"AppData Folder Too Large on Windows 11?","description":"Find what fills Local, LocalLow and Roaming on Windows 11. See why two identical .tmp files got different labels and what to check before deleting anything.","url":"https://diskgeek.com/appdata-folder-too-large","image":"https://diskgeek.com/appdata-tree.png","datePublished":"2026-12-29","author":{"@type":"Organization","name":"Disk Geek X","url":"https://diskgeek.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"AppData Folder Too Large on Windows 11?","description":"Check which AppData folders to keep on Windows 11. Follow a real Edge profile scan, review cache settings and verify free space without risking saved work.","url":"https://diskgeek.com/appdata-folder-too-large","image":"https://diskgeek.com/appdata-tree.png","datePublished":"2026-12-29","author":{"@type":"Organization","name":"Disk Geek X","url":"https://diskgeek.com/"}}</script>
 
 </head>
 <body>
@@ -33,28 +33,68 @@
     <p>Press <strong>Win + R</strong>, enter <code>%USERPROFILE%\AppData</code> and press Enter. This opens the hidden folder for your account. Right-click Local, LocalLow and Roaming in turn and choose Properties to compare their sizes. For a single view, open Disk Geek X, choose <strong>Scan → Choose folder</strong>, select AppData and expand the largest branch.</p>
   </section>
   <figure>
+    <table style="max-width:100%;text-align:left">
+      <caption>AppData safety guide · Match the largest folder first</caption>
+      <thead><tr><th scope="col" style="width:36%">Folder</th><th scope="col">What to do next</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>Local\<wbr>Temp</code></th><td>Save your work and close apps. Review Temporary files in Windows Storage. Skip anything in use.</td></tr>
+        <tr><th scope="row"><code>Local\<wbr>CrashDumps</code></th><td>Keep dumps while investigating crashes. Check with support before discarding diagnostic files.</td></tr>
+        <tr><th scope="row"><code>Local\<wbr>D3DSCache</code></th><td>Look for DirectX Shader Cache in Windows cleanup options. Games may rebuild shaders later.</td></tr>
+        <tr><th scope="row"><code>Local\<wbr>Packages</code></th><td>Identify the app first. Keep LocalState databases and offline projects. Check the app’s download manager.</td></tr>
+        <tr><th scope="row"><code>Local\<wbr>Programs</code></th><td>Installed software can live here. Use Settings → Apps → Installed apps to uninstall an unwanted program.</td></tr>
+        <tr><th scope="row"><code>Local\<wbr>Microsoft\<wbr>Edge</code></th><td>Review cached images and files in Edge. Keep the profile folder, passwords and cookies.</td></tr>
+        <tr><th scope="row"><code>Local\<wbr>Google\<wbr>Chrome</code></th><td>Use Chrome’s browsing data controls. Leave User Data and individual profiles intact.</td></tr>
+        <tr><th scope="row"><code>Local\<wbr>Docker</code></th><td>Inspect images and volumes in Docker Desktop. A virtual disk can hold databases. Keep the disk file.</td></tr>
+        <tr><th scope="row"><code>Roaming\<wbr>Code</code></th><td>Check VS Code settings, profiles and unsaved work. Keep User and Backups.</td></tr>
+        <tr><th scope="row"><code>LocalLow</code></th><td>Check game saves and sync status. Verify a backup before changing any game data.</td></tr>
+      </tbody>
+    </table>
+    <figcaption>Paths start inside AppData. These are review steps, not permission to delete a folder. We develop Disk Geek X.</figcaption>
+  </figure>
+  <details><summary>Why does %APPDATA% only show Roaming?</summary><p>Windows normally maps <code>%APPDATA%</code> to Roaming and <code>%LOCALAPPDATA%</code> to Local. A managed PC can redirect these locations. Use <a href="https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid">Microsoft’s known-folder reference</a> to check the defaults.</p></details>
+  <section>
+    <h2>02 / A real Edge profile</h2>
+    <p>On 29 December 2026 we scanned one existing Microsoft Edge profile under <code>Local\Microsoft\Edge\User Data\Default</code>. Disk Geek X v1.1.2 counted 11,199 files in 389 subdirectories totaling <strong>870.95 MiB</strong>. Three standard-user directory scans on Windows 10 build 19045 returned the same totals with no warnings or skips. The Windows 11 steps follow Microsoft’s storage guidance. We did not test every folder in the table. Your profile name and sizes may differ.</p>
+  </section>
+  <figure>
+    <a href="/edge-profile.png"><img src="/edge-profile.png" width="722" height="66" alt="Edge profile scan showing Cache at 52.6%, Code Cache at 33.6% and Service Worker at 5.2%."></a>
+    <figcaption>Disk Geek X v1.1.2 · 29 Dec 2026 · Top three rows, cropped to omit private paths. Columns show share, folder, size, space used and files. <a href="/edge-profile.png">View full size ↗</a></figcaption>
+  </figure>
+  <section>
+    <h2>03 / Avoid double counting</h2>
+    <p>Cache held 458.18 MiB. Expanding it revealed 378.19 MiB in Cache_Data. Those bytes are already included in Cache. Code Cache, a separate folder, held 292.20 MiB. The CLI labeled Cache as <code>cache</code> and Code Cache as <code>unknown</code>. Neither the labels nor the folder totals tell you how much Edge will clear. <a href="/edge-folder-totals.csv" download>Check all three scans (CSV)</a>.</p>
+  </section>
+  <figure>
+    <a href="/edge-cache.png"><img src="/edge-cache.png" width="722" height="110" alt="Cache expanded in Disk Geek X. Cache_Data represents 82.5% of Cache. Code Cache is a separate sibling folder."></a>
+    <figcaption>Disk Geek X v1.1.2 · 29 Dec 2026 · Same scan, Cache expanded. The UI rounds to whole MB. Our figures use 1,048,576 bytes per MiB. <a href="/edge-cache.png">View full size ↗</a></figcaption>
+  </figure>
+  <section>
+    <h2>04 / Review Edge’s options</h2>
+    <p>In the affected Edge profile, press <strong>Ctrl + Shift + Delete</strong>. Choose the time range. If you only want to review cache, leave <strong>Cached images and files</strong> selected and uncheck every other category. Scroll through the entire list before deciding. Check sync settings if you want to limit changes to this device. See <a href="https://support.microsoft.com/en-us/microsoft-edge/view-and-delete-browser-history-in-microsoft-edge-00cf7943-a9e1-975a-a33d-ac10ce454ca4">Microsoft’s guide to Edge browsing data</a>.</p>
+  </section>
+  <figure>
+    <a href="/edge-cache-only.png"><img src="/edge-cache-only.png" width="456" height="490" style="max-width:456px" loading="lazy" alt="Edge Delete browsing data dialog for the last hour with cached images and files selected. History, downloads and cookies are unchecked."></a>
+    <figcaption>Microsoft Edge 159.0.4402.78 · 29 Dec 2026 · Separate test profile. We stopped before Clear now. The dialog does not measure the profile shown above. <a href="/edge-cache-only.png">View full size ↗</a></figcaption>
+  </figure>
+  <section>
+    <h2>05 / Check what changed</h2>
+    <p>Before making a change, record free space in File Explorer → This PC and the size of the affected folder. Afterward, close the app and repeat both checks. Reopen it to verify your work and settings. If the space returns only briefly, compare offline downloads and log growth. Other apps can change drive totals too. We did not clear any data or measure savings. For Windows 11, see <a href="https://support.microsoft.com/en-us/windows/free-up-drive-space-in-windows-85529ccb-c365-490d-b548-831022bc9b32">Microsoft’s Cleanup recommendations</a>. Check Downloads and Recycle Bin carefully.</p>
+  </section>
+  <section>
+    <h2>06 / Test the labels yourself</h2>
+    <p>We built a separate 96 MiB sample on NTFS to see how paths affect classification. Local held 76 MiB, LocalLow 12 MiB and Roaming 8 MiB. Compare the two files named <code>work.tmp</code> below.</p>
+  </section>
+  <figure>
     <a href="/appdata-tree.png"><img src="/appdata-tree.png" width="842" height="441" alt="Disk Geek X folder tree showing Local at 76 MB, LocalLow at 12 MB and Roaming at 8 MB, with work.tmp under both Editor and Temp."></a>
     <figcaption>Disk Geek X v1.1.2 · 29 Dec 2026 · Product window cropped to the sample folder tree. <a href="/appdata-tree.png">View full size ↗</a></figcaption>
   </figure>
   <section>
-    <h2>02 / Read the percentages</h2>
-    <p>We make Disk Geek X. We scanned a synthetic 96 MiB folder on NTFS. Local accounted for 76 MiB, LocalLow for 12 MiB and Roaming for 8 MiB. Each percentage uses the immediate parent. Browser’s 42.1% means 32 of Local’s 76 MiB. Its Cache shows 100% because it contains everything in Browser. Counting both would double those 32 MiB. The interface labels these amounts MB. We use MiB here for 1,048,576 bytes.</p>
-  </section>
-  <section>
-    <h2>03 / Check what the app stores</h2>
-    <p><strong>Local</strong> often holds machine-specific files. In our sample, Browser held 32 MiB of cache, while Packages held a 24 MiB project database under LocalState. Use the browser’s own cached files option and check which other boxes are selected. Leave the database in place. For an unfamiliar app, check its storage settings and export or back up your work before resetting or uninstalling it.</p>
-  </section>
-  <section>
-    <h2>04 / Look beyond Local</h2>
-    <p><strong>LocalLow</strong> is for apps running with lower integrity permissions. Our sample game kept its save there. <strong>Roaming</strong> can hold preferences that travel with a managed Windows profile. The folder name alone tells you nothing about whether your files have synced. Verify a usable backup before changing either folder.</p>
-  </section>
-  <section>
-    <h2>05 / Two identical files, two labels</h2>
+    <h2>07 / Two identical files, two labels</h2>
     <p>Look at the two 8 MiB files named <code>work.tmp</code> in the screenshot. Both contained only zeros. In the CLI export, <code>Local\Temp\work.tmp</code> received the label <strong>cache</strong> and <code>Local\Editor\work.tmp</code> received <strong>temp</strong>. The path affected the classification. Neither label tells you whether an app still needs the file.</p>
   </section>
   <section>
-    <h2>06 / Verify the results</h2>
-    <p>Across the seven files, the CSV showed 40 MiB of cache, 8 MiB of temp files, 4 MiB of logs and 44 MiB marked unknown. We counted files once and excluded folder totals. Three standard-user directory scans produced identical CSV files, with no skips or warnings. We deleted nothing and measured no space savings. These sample sizes do not predict the contents of your PC. <a href="/appdata-results.csv" download>Download the seven sample rows (CSV)</a>.</p>
+    <h2>08 / Verify the results</h2>
+    <p>Across the seven files, the CSV showed 40 MiB of cache, 8 MiB of temp files, 4 MiB of logs and 44 MiB marked unknown. Our sample project database, game save and editor profile made up the 44 MiB. We counted files once and excluded folder totals. Three standard-user directory scans produced identical CSV files, with no skips or warnings. These sample sizes do not predict the contents of your PC. <a href="/appdata-results.csv" download>Download the seven sample rows (CSV)</a>.</p>
   </section>
   <details>
     <summary>How can I repeat the two-file test?</summary>
