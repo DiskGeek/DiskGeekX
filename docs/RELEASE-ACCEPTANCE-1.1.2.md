@@ -1,4 +1,9 @@
 # Disk Geek X 1.1.2 单版验收记录
+### 2026-12-29 官网更新：Windows AppData 排查指南
+
+[官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52469062683)，main 1185412185e5ebba838f568141408c2b15d9fcac，原标签运行 52068649845。部署前核对上一版 245/245 文件一致。site-build 和 site-deploy 均成功，Cloudflare 版本 dce2afad-1fc5-4ab6-b304-52755ea0ca52。GitHub Latest 与首页 softwareVersion 均为 1.1.2。软件任务跳过，未重发软件。重新下载 website 后绕缓存逐字节核对线上 260/260 文件一致，包含定价、结账及新附件，缺失路径返回 404。
+
+[AppData 实测](https://diskgeek.com/appdata-folder-too-large)使用 v1.1.2 普通用户 NTFS 目录扫描。两组独立样本各三轮，7 文件、96 MiB，脱敏 CSV 一致。初版两文件示例触发程序目录保护，已改为独立目录并复测 cache 与 temp。新页与 C 盘指南静态 SEO 通过。Edge 浅深偏好 320/390/1280px 本地及线上通过，覆盖内链、溢出、FAQ 键盘展开、原图及 CSV 内容。本地拦截下载取消，正式域名实际下载成功并与产物一致。IndexNow 两个 URL 返回 200，未确认收录。
 
 ### 2026-12-29 官网 P2：WinDirStat 实名评测
 
