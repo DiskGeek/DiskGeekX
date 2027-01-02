@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Size vs. size on disk in Windows: an NTFS test</title>
+<meta name="description" content="Why can a 4,097-byte file occupy 8,192 bytes? Compare Windows file length, NTFS allocation and a directory scan using four reproducible test files.">
+<link rel="canonical" href="https://diskgeek.com/size-vs-size-on-disk-windows">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/size-vs-size-on-disk-windows">
+<meta property="og:title" content="Size vs. size on disk in Windows: an NTFS test">
+<meta property="og:description" content="Why can a 4,097-byte file occupy 8,192 bytes? Compare Windows file length, NTFS allocation and a directory scan using four reproducible test files.">
+<meta property="og:image" content="https://diskgeek.com/ntfs-allocation.png">
+<meta property="og:image:alt" content="A 4,097-byte file had 8,192 allocated bytes. Four files totaled 20,481 logical and 28,672 allocated bytes.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Size vs. size on disk in Windows: an NTFS test", "description": "Why can a 4,097-byte file occupy 8,192 bytes? Compare Windows file length, NTFS allocation and a directory scan using four reproducible test files.", "url": "https://diskgeek.com/size-vs-size-on-disk-windows", "image": "https://diskgeek.com/ntfs-allocation.png", "datePublished": "2027-01-02", "author": {"@type": "Organization", "name": "Disk Geek X", "url": "https://diskgeek.com/"}}</script>
+</head>
+<body>
+<header>
+  <a href="/"><img src="/diskgeekx.png" width="24" height="24" alt="">Disk Geek</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>FIELD TEST 05 / WINDOWS</small>
+  <h1>Size vs. size on disk in Windows: an NTFS test</h1>
+  <p><strong>Size counts the bytes in a file. Size on disk reflects the space allocated to store it.</strong> In our NTFS test, adding one byte beyond 4,096 doubled the allocation from 4,096 to 8,192 bytes. The difference came from the size of an allocation unit on this volume.</p>
+  <section><h2>01 / Check a single file</h2><p>In File Explorer, right-click a local file and choose Properties. On the General tab compare the byte counts in parentheses beside Size and Size on disk. Start with an ordinary file stored locally. A cloud placeholder, compressed file or sparse virtual disk can behave differently.</p></section>
+  <figure>
+    <a href="/ntfs-allocation.png"><img src="/ntfs-allocation.png" width="848" height="390" alt="A 4,097-byte file had 8,192 allocated bytes. Four files totaled 20,481 logical and 28,672 allocated bytes."></a>
+    <figcaption>We develop Disk Geek X. 2 Jan 2027 · Edge 159 screenshot of our CSV report, not the app window. The last row is the total. <a href="/ntfs-allocation.png">View full size ↗</a> <a href="/ntfs-allocation.csv" download>Download CSV</a></figcaption>
+  </figure>
+  <section><h2>02 / Follow the boundary</h2><p>Our NTFS volume uses 4,096-byte clusters. The 4,095-byte and 4,096-byte files each fit in one cluster. The 4,097-byte file needed a second one. At 8,193 bytes the file needed three. For these four ordinary files, rounding each length up separately gives 28,672 bytes. Rounding the combined length of 20,481 bytes just once gives 24,576 and undercounts by one cluster.</p></section>
+  <section><h2>03 / Repeat it in Windows</h2><p>Open PowerShell 7 in a writable folder on a local NTFS volume. Replace E with your drive letter in the first command. Confirm that the current folder is on that drive. This creates four random files in a new folder and leaves them available for inspection. Compare each file in Explorer. With a different cluster size, expect different allocations.</p></section>
+  <pre><code>Get-Volume -DriveLetter E | Format-List FileSystem,AllocationUnitSize
+$lab = New-Item -ItemType Directory -Path (Join-Path $PWD ([guid]::NewGuid().ToString()))
+foreach ($n in 4095,4096,4097,8193) {
+    $data = [byte[]]::new($n)
+    [Random]::new().NextBytes($data)
+    [IO.File]::WriteAllBytes((Join-Path $lab.FullName "$n.bin"), $data)
+}
+Get-ChildItem -LiteralPath $lab.FullName | Select-Object Name,Length</code></pre>
+  <section><h2>04 / Check the scanner</h2><p>Disk Geek X v1.1.2 reported <code>alloc</code> equal to logical size for all four files in directory mode. In this test that column understated the Windows allocation by 8,191 bytes. For allocation-sensitive decisions, check the individual file in Explorer or query Windows directly. We did not test MFT mode.</p></section>
+  <section><h2>05 / How we verified it</h2><p>On Windows 10 build 19045 we ran three standard-user directory scans with no skips or warnings. We independently queried each open file with <code>GetFileInformationByHandleEx</code> and compared <code>EndOfFile</code> with <code>AllocationSize</code> in Microsoft’s <a href="https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_standard_info">FILE_STANDARD_INFO</a>. The readings matched across all three passes.</p></section>
+  <details><summary>Why can size on disk be smaller?</summary><p>Compression can reduce stored bytes. Sparse files can represent large empty regions without allocating clusters for every byte. Very small NTFS files may fit inside the file record itself. The rounding example applies only to ordinary nonresident files like the ones tested here.</p></details>
+  <details><summary>Would deleting a file recover its full allocation?</summary><p>Another <a href="/ntfs-hard-links">hard link</a> can keep the same data alive. The Recycle Bin can also retain files on the same volume. If you are troubleshooting a <a href="/c-drive-full">full C: drive</a>, track free space on that volume separately. No files were deleted in this experiment.</p></details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/ntfs-hard-links">Check hard links →</a><a href="/windows-disk-analyzer">Read the disk map →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>

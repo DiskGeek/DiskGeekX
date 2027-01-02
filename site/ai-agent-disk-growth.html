@@ -44,6 +44,7 @@ Save the baseline. Wait until I say “compare”, then repeat with the same tar
   <section><h2>03 / Check the math</h2><p>The total rose from 29 to 39 MiB. The log grew by 8 MiB and the new archive added 2 MiB. The agent does the subtraction, not the scanner. Adding folder rows would count the same growth twice.</p></section>
   <details><summary>What if a file moved?</summary><p>Count a new path as positive and a missing path as negative. A rename can produce both. Paths alone cannot prove a deletion or identify the process that wrote a file.</p></details>
   <details><summary>Can I start with just one report?</summary><p>One report can <a href="/find-large-files-powershell">rank large files</a>, but it cannot show past growth. Keep it as your baseline. Review the <a href="/agents.txt">agent checklist</a> before collecting the next one.</p></details>
+  <p><a href="/codex-disk-usage-windows">Measure Codex session files on Windows</a></p>
   <aside class="download" aria-label="Download Disk Geek X">
     <div>
       <h2>Disk Geek X</h2>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex disk usage on Windows: measure session files</title>
+<meta name="description" content="Find your Codex sessions folder, count JSONL and ZST files in PowerShell and check how much a JSONL-only search misses without opening private conversations.">
+<link rel="canonical" href="https://diskgeek.com/codex-disk-usage-windows">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/guide.css">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://diskgeek.com/codex-disk-usage-windows">
+<meta property="og:title" content="Codex disk usage on Windows: measure session files">
+<meta property="og:description" content="Find your Codex sessions folder, count JSONL and ZST files in PowerShell and check how much a JSONL-only search misses without opening private conversations.">
+<meta property="og:image" content="https://diskgeek.com/codex-session-sizes.png">
+<meta property="og:image:alt" content="55 JSONL files used 387,861,818 bytes and 107 ZST files used 341,131,812 bytes.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/actions.css"><script defer src="/actions.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Codex disk usage on Windows: measure session files", "description": "Find your Codex sessions folder, count JSONL and ZST files in PowerShell and check how much a JSONL-only search misses without opening private conversations.", "url": "https://diskgeek.com/codex-disk-usage-windows", "image": "https://diskgeek.com/codex-session-sizes.png", "datePublished": "2027-01-02", "author": {"@type": "Organization", "name": "Disk Geek X", "url": "https://diskgeek.com/"}}</script>
+</head>
+<body>
+<header>
+  <a href="/"><img src="/diskgeekx.png" width="24" height="24" alt="">Disk Geek</a>
+  <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe">Download EXE</a>
+</header>
+<main>
+  <small>FIELD TEST 04 / WINDOWS</small>
+  <h1>Codex disk usage on Windows: measure session files</h1>
+  <p><strong>Count every file in the sessions folder before filtering by extension.</strong> On one Windows PC, searching only for <code>*.jsonl</code> missed 341,131,812 bytes, or 46.8% of the folder. The missing bytes were in files ending in <code>.zst</code>.</p>
+  <section><h2>01 / Locate the right folder</h2><p>In the Windows account that runs Codex, open PowerShell and check <code>$env:CODEX_HOME</code>. If it is unset, start with <code>$HOME\.codex</code>. Look for <code>sessions</code> inside it. A terminal in WSL may use a different home directory. If the folder is missing, check the account, environment and <a href="https://developers.openai.com/codex/config-advanced/">Codex configuration</a> before concluding there is no local history.</p></section>
+  <figure>
+    <a href="/codex-session-sizes.png"><img src="/codex-session-sizes.png" width="848" height="304" alt="55 JSONL files used 387,861,818 bytes and 107 ZST files used 341,131,812 bytes."></a>
+    <figcaption>We develop Disk Geek X. 2 Jan 2027 · Edge 159 screenshot of our CSV report, not the app window. The last row is the total. <a href="/codex-session-sizes.png">View full size ↗</a> <a href="/codex-session-sizes.csv" download>Download CSV</a></figcaption>
+  </figure>
+  <section><h2>02 / Count bytes privately</h2><p>Run this in PowerShell 7. It reads file metadata and prints one row per extension. It creates no report files and does not open conversation text. An access error stops the count. Keep any error messages private because they may include local paths.</p></section>
+  <pre><code>$homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+$root = Join-Path $homeDir 'sessions'
+$files = @(Get-ChildItem -LiteralPath $root -File -Recurse -Force -ErrorAction Stop)
+$files | Group-Object Extension | ForEach-Object {
+    [pscustomobject]@{
+        Extension = $_.Name
+        Files = $_.Count
+        Bytes = ($_.Group | Measure-Object Length -Sum).Sum
+    }
+} | Format-Table -AutoSize
+$files | Measure-Object Length -Sum | Format-List Count,Sum</code></pre>
+  <section><h2>03 / Check the denominator</h2><p>We ran Disk Geek X v1.1.2 three times without elevation on Windows 10 build 19045. Each directory scan returned 162 files in 48 subdirectories, 728,993,630 logical bytes and no warnings or skips. We excluded directory rows before grouping files by their final extension. The 55 JSONL files account for 387,861,818 bytes. Subtract that number from the full total to reproduce the gap.</p></section>
+  <section><h2>04 / Separate history from project growth</h2><p>Record the total, work through one normal coding session, then repeat the count. Measure your project folder separately. If sessions grew by a few megabytes while the project grew by gigabytes, inspect build output and downloaded dependencies first. <a href="/ai-agent-disk-growth">Compare two scans</a> using the same account and scan mode. Avoid adding a project total to a parent folder that already contains it.</p></section>
+  <details><summary>Can I delete the ZST files?</summary><p>An extension alone cannot tell you whether a file is disposable. We did not inspect the contents, test restoration or establish which files are needed to resume work. Keep the originals. Check any retention policy and verify a backup before making changes.</p></details>
+  <details><summary>Is this the total space used by Codex?</summary><p>No. We measured one sessions directory. Separate logs, archived sessions, application binaries and project artifacts are outside this count. File counts do not tell you how many conversations exist. Your version and usage may produce a different mix of files.</p></details>
+  <details><summary>Can I share my scan with an AI assistant?</summary><p>Share only the aggregate counts you need. A full <a href="/ai-agent-cli">Disk Geek X CSV</a> includes file names and absolute paths. Keep it local, along with your original session files.</p></details>
+  <aside class="download" aria-label="Download Disk Geek X">
+    <div>
+      <h2>Disk Geek X</h2>
+      <p>Windows x64 · Portable · No installer</p>
+    </div>
+    <div class="formats">
+      <a class="button" href="https://github.com/DiskGeek/DiskGeekX/releases/latest/download/DiskGeekX.exe"><span aria-hidden="true">↓</span> Download for Windows</a>
+      <a href="https://github.com/DiskGeek/DiskGeekX/releases/latest" class="release-options">Release notes &amp; ZIP</a>
+    </div>
+  </aside>
+  <div class="actions"><a href="/ai-agent-disk-growth">Compare two scans →</a><a href="/windows-disk-analyzer">Read the disk map →</a></div>
+</main>
+<footer><a href="/">← Disk Geek X</a><a href="mailto:support@diskgeek.com?subject=Disk%20Geek%20X%20commercial%20license">Request a commercial quote</a></footer>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 > Portable Windows x64 disk space analyzer. People explore a treemap. AI agents with local shell access can scan folders or volumes using the read-only CLI. There is no hosted scanning API.
 
+- [Codex disk usage on Windows: measure session files](https://diskgeek.com/codex-disk-usage-windows): Find your Codex sessions folder, count JSONL and ZST files in PowerShell and check how much a JSONL-only search misses without opening private conversations.
+- [Size vs. size on disk in Windows: an NTFS test](https://diskgeek.com/size-vs-size-on-disk-windows): Why can a 4,097-byte file occupy 8,192 bytes? Compare Windows file length, NTFS allocation and a directory scan using four reproducible test files.
 - [Product and interactive demo](https://diskgeek.com/)
 - [Windows disk analysis](https://diskgeek.com/windows-disk-analyzer): sort folders, navigate the treemap and manage exclusions
 - [AI agent CLI guide](https://diskgeek.com/ai-agent-cli): validate a read-only scan and interpret truncated CSV results
