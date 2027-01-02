@@ -1,4 +1,9 @@
 # Disk Geek X 1.1.2 单版验收记录
+### 2027-01-02 官网更新：Codex 会话占用和 NTFS 分配大小
+
+[官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/53268903949)，main db3aef0da7ea0fa11ce177b94226fb5bfedf3158，原标签运行 52068649845。部署前复核 264/264。本地发布构建及四页静态 SEO 通过，site-build 和 site-deploy 成功，Cloudflare 9b0f0566-ce65-4666-afc6-dfcd5ff0e56d。重新下载 website 绕缓存逐字节复核 294/294，含定价、结账、截图和 CSV，缺失路径 404。首页与 Latest 均为 1.1.2，未重发软件。
+
+各三轮标准权限 dir 扫描，零跳过及警告。Codex 只采集元数据，三轮共用同一时点的稳定汇总，稍后 PowerShell 示例复测时 JSONL 已增长。NTFS 用 FileStandardInfo 独立核对，公开 dir alloc 与实际分配不符的限制。Edge 159 报告截图，经本地及线上各 12 组 320/390/1280px 浅深偏好验证内链、问答、图片、CSV 和溢出。
 ### 2026-12-29 官网更新：AppData 真实 Edge 场景
 
 [官网单独部署](https://github.com/DiskGeek/DiskGeekX/actions/runs/52478882911)，main fd9376363830117ef6b388dec93ce62c162b0365，原始标签运行 52068649845。部署前上一版 260/260 文件一致。本地构建及 SEO 通过，site-build 和 site-deploy 成功，Cloudflare 版本 dae87e93-c79c-47da-b125-7a6b92a99bd0。下载本次 website 后绕过缓存逐字节核实 264/264，含定价、结账、CSV 和截图，缺失路径返回 404。Latest 与首页均为 1.1.2，未重发软件。
